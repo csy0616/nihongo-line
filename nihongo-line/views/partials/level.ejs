@@ -1,0 +1,4 @@
+<%# 한글 발음 난이도 고르기. 고른 난이도는 모든 화면에 적용된다 %>
+<div class="level-pick"><div class="level-buttons" role="group" aria-label="한글 발음 난이도"><% for (const [key, name] of [['easy', '초보자'], ['mid', '중간'], ['hard', '고급']]) { %><button type="button" data-level="<%= key %>" aria-pressed="<%= key === 'easy' %>"><%= name %></button><% } %></div>
+  <p data-level-note>일본어마다 한글 발음을 전부 보여 줘요.</p>
+  <button type="button" class="btn btn-light btn-sm" data-level-only="mid" data-toggle-pref="hangul-all" hidden>한글 발음 모두</button></div>

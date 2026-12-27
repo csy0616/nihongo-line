@@ -1,0 +1,2 @@
+<%# 한 단을 이어 가는 길. locals.path, locals.go(지금 할 것) %>
+<ol class="path"><% path.forEach((s) => { const now = go && s.source === go.source; %><li class="<%= s.cleared ? 'is-done' : '' %> <%= now ? 'is-now' : '' %>"><a href="<%= s.href %>" <%- now ? 'aria-current="step"' : '' %>><span class="path-dot"><img src="/img/pic/<%= s.icon %>.svg" alt=""></span><strong><%= s.name %></strong><small lang="<%= s.source.startsWith('path') ? 'ja' : 'ko' %>"><%= s.cleared && !s.source.startsWith('path') ? '통과' : s.note %></small></a></li><% }) %></ol>

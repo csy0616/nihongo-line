@@ -1,0 +1,18 @@
+<%- include('../partials/head', { focus: true }) %>
+<div class="focus-head">
+  <a class="btn-close" href="<%= back %>" aria-label="돌아가기"></a>
+  <h1 class="visually-hidden"><%= title %></h1>
+  <div class="track flex-grow-1" aria-hidden="true" id="track"><i></i></div>
+  <span id="learn-count" class="focus-count"></span>
+</div>
+<% if (line === 'grammar') { %><%- include('../partials/beginner') %><% } else if (line !== 'kana') { %><%- include('../partials/level') %><% } %>
+<section id="card" class="learn-card line-<%= line %>" aria-live="polite"></section>
+<div class="learn-nav" id="learn-nav">
+  <button class="btn btn-lg btn-light" id="prev">이전</button>
+  <button class="btn btn-lg btn-light" id="speak">소리 듣기</button>
+  <button class="btn btn-lg btn-primary" id="next">다음</button>
+</div>
+<p class="learn-skip" id="learn-skip"><a href="<%= quiz %>">이미 다 알아요. 퀴즈로 가기</a></p>
+<% drawn.forEach((d, i) => { if (d) { %><template id="card-<%= i %>"><% if (d.kanji) { %><%- include('../partials/kanji-study', { k: d.kanji, lines: 3 }) %><% } else { %><%- include('../partials/pattern-study', { p: d.pattern }) %><% } %></template><% } }) %>
+<script type="application/json" id="data"><%- json({ quiz, back, key, items: cards, strokes }) %></script>
+<%- include('../partials/foot', { scripts: ['strokes', 'stroke-view', 'learn'] }) %>

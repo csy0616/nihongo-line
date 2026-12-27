@@ -1,0 +1,29 @@
+<%- include('../partials/head') %>
+<% const { now, mastery: m, levels, steps, level } = dojo; const seen = m.shaky + m.seen + m.word + m.sentence; const boxName = (b) => (b < 0 ? '새 글자' : b === 0 ? '흔들려요' : b === 1 ? '훈음을 알아요' : b < 4 ? '단어로 읽어요' : '문장에서 읽어요'); %>
+<h1 class="page-title">한자 도장</h1>
+<p class="lead-text">새 한자를 서너 자씩 보고 바로 풀어요. 끝나면 "계속하기"만 누르면 다음으로 이어져요. 상용한자 <%= facts.kanji %>자, 모두 <%= dojo.total %>단이에요.</p>
+<section class="go-card level-<%= now.level %>" aria-labelledby="go-title">
+  <div class="go-head"><h2 id="go-title"><%= now.name %></h2><p lang="ja"><%= now.chars.join(' ') %></p></div>
+  <%- include('../partials/path', { path: dojo.path, go: dojo.go }) %>
+  <% if (dojo.go) { %><a class="btn btn-primary btn-lg go-big" href="<%= dojo.go.href %>"><%= dojo.go.name %> <%= seen ? '이어서 하기' : '시작하기' %></a><% } %>
+</section>
+<a class="hot-link" href="/kanji/hot?level=<%= level %>"><img src="/img/pic/bullseye.svg" alt=""><span><strong>시험에 잘 나오는 한자</strong><small>급수마다 단어와 신문에 많이 쓰이는 한자만 먼저 배워요</small></span></a>
+<section class="sparta" aria-labelledby="sparta">
+  <div class="sparta-main"><h2 id="sparta">오늘의 스파르타</h2>
+    <p>틀린 한자부터 다시 나와요. 잘 외운 한자는 문장 속에 숨어서 나와요.</p>
+    <div class="sparta-count"><strong><%= dojo.today %></strong>/<%= dojo.goal %>자 <span>오늘 만난 한자</span></div>
+    <div class="track" role="progressbar" aria-label="오늘 만난 한자" aria-valuemin="0" aria-valuemax="<%= dojo.goal %>" aria-valuenow="<%= Math.min(dojo.today, dojo.goal) %>"><i style="--p:<%= Math.min(100, (dojo.today / dojo.goal) * 100) %>"></i></div></div>
+  <div class="sparta-go"><a class="btn btn-light btn-lg" href="/quiz?mode=set&amp;source=spartan">서른 문제 풀기</a></div>
+</section>
+<section aria-labelledby="drill"><h2 id="drill"><%= levelName(level) %> 한자 골라 풀기</h2><p>부족한 것만 스무 문제씩 풀어요. 급수는 아래에서 바꿀 수 있어요.</p>
+  <%- include('../partials/drills', { where: `n${level}`, DRILLS }) %></section>
+<section aria-labelledby="mastery"><h2 id="mastery">얼마나 익었나요? <small>만난 한자 <%= seen %>자</small></h2>
+  <ul class="mastery"><li class="k-0"><strong><%= m.shaky %></strong>흔들려요<small>훈음부터 다시</small></li><li class="k-1"><strong><%= m.seen %></strong>훈음을 알아요<small>훈음으로 물어요</small></li><li class="k-2"><strong><%= m.word %></strong>단어로 읽어요<small>훈독, 음독으로 물어요</small></li><li class="k-3"><strong><%= m.sentence %></strong>문장에서 읽어요<small>문장 속에서 물어요</small></li></ul></section>
+<section aria-labelledby="steps"><h2 id="steps">급수별 단</h2>
+  <nav class="level-tabs is-five" aria-label="급수"><% for (const l of levels) { %><a class="level-<%= l.level %>" href="/kanji?level=<%= l.level %>#steps" <%- l.level === level ? 'aria-current="true"' : '' %>><strong><%= l.name %></strong><small><%= l.done %>/<%= l.steps %>단</small><i style="width:<%= Math.round((l.done / l.steps) * 100) %>%"></i></a><% } %></nav>
+  <ol class="dan-list"><% for (const s of steps) { const n = s.gates.filter(Boolean).length; %>
+    <li><a class="dan <%= s.passed ? 'is-passed' : '' %> <%= s.no === now.no ? 'is-now' : '' %>" href="/kanji/step/<%= s.no %>" <%- s.no === now.no ? 'aria-current="step"' : '' %>>
+      <span class="dan-name"><strong><%= s.dan %>단</strong><small><%= s.passed ? (s.shaky ? `${s.shaky}자 흔들림` : '통과') : s.no === now.no ? '지금 여기' : n ? `${n}/5` : '' %></small></span>
+      <span class="dan-chars" lang="ja"><% for (const c of s.chars) { %><i class="b-<%= c.box < 0 ? 'new' : Math.min(c.box, 4) %>" title="<%= boxName(c.box) %>"><%= c.c %></i><% } %></span>
+      <span class="dan-gates" aria-hidden="true"><% for (const g of s.gates) { %><i class="<%= g ? 'on' : '' %>"></i><% } %></span></a></li><% } %></ol></section>
+<%- include('../partials/foot') %>

@@ -1,0 +1,14 @@
+<%- include('../partials/head', { focus: true }) %>
+<h1 class="visually-hidden">퀴즈</h1>
+<div id="quiz">
+  <div class="focus-head">
+    <a class="btn-close" id="quit" href="<%= back %>" aria-label="그만두기"></a>
+    <div class="track flex-grow-1" role="progressbar" aria-label="진행" aria-valuemin="0" aria-valuemax="100" id="track"><i></i></div>
+    <span class="combo" id="combo" hidden></span>
+    <span class="focus-count" id="timer" hidden></span>
+  </div>
+  <div id="stage" class="stage"><p class="text-center py-5">문제를 준비하고 있어요.</p></div>
+</div>
+<% for (const c of cards) { %><template id="card-<%= c.char %>"><%- include('../partials/kanji-study', { k: c.study, lines: 2 }) %></template><% } %>
+<script type="application/json" id="data"><%- json(options) %></script>
+<%- include('../partials/foot', { scripts: ['strokes', 'stroke-view', 'quiz'] }) %>

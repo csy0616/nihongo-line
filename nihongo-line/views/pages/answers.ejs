@@ -1,0 +1,11 @@
+<%- include('../partials/head') %>
+<h1 class="page-title">대답 연습</h1>
+<p class="lead-text">질문을 받으면 머리가 하얘지죠. 대답을 만드는 순서를 몸에 익히면 덜 막혀요.</p>
+<section class="recipe" aria-labelledby="recipe"><h2 id="recipe">대답은 늘 세 조각이에요</h2>
+  <ol><li class="part-1"><strong>바로 답하기</strong><span>네, 아니요, 또는 답 하나만. 짧아도 돼요.</span><b lang="ja"><%- ruby('はい、{好/す}きです。') %></b></li><li class="part-2"><strong>한마디 더</strong><span>이유나 예를 한 문장만 붙여요.</span><b lang="ja"><%- ruby('{毎日/まいにち}{聞/き}いています。') %></b></li><li class="part-3"><strong>되묻기</strong><span>공을 상대에게 넘기면 숨 쉴 틈이 생겨요.</span><b lang="ja"><%- ruby('{田中/たなか}さんは？') %></b></li></ol></section>
+<section class="sparta" aria-labelledby="today"><div class="sparta-main"><h2 id="today">오늘의 대답 연습</h2><p>질문마다 네 단계를 올라가요. 막히면 한 단계 내려가고, 잊을 때쯤 다시 나와요.</p>
+  <div class="sparta-count"><strong><%= board.sure %></strong>/<%= board.total %>개 <span>안 보고 대답한 질문</span></div></div>
+  <div class="sparta-go"><a class="btn btn-primary btn-lg" href="/talk/answer/today">질문 여섯 개 받기</a><% if (board.due) { %><small>다시 할 때가 된 질문이 <%= board.due %>개 있어요.</small><% } %></div></section>
+<section aria-labelledby="stages"><h2 id="stages">네 단계</h2><ol class="stages"><% for (const s of board.stages) { %><li><strong><%= s.name %></strong><small><%= s.intro %></small></li><% } %></ol></section>
+<section aria-labelledby="groups"><h2 id="groups">상황을 골라서</h2><ul class="topics"><% for (const g of board.groups) { %><li><a class="topic" href="/talk/answer/<%= g.slug %>"><img src="/img/pic/<%= g.icon %>.svg" alt=""><span><strong><%= g.title %></strong><small><%= g.intro %> <b><%= g.sure %>/<%= g.count %></b></small></span></a></li><% } %></ul></section>
+<%- include('../partials/foot') %>

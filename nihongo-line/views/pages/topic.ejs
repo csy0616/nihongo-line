@@ -1,0 +1,19 @@
+<%- include('../partials/head') %>
+<article class="topic-page">
+  <a class="back-link" href="/grammar">문법 코스 전체</a>
+  <header class="topic-head"><img src="/img/pic/<%= topic.icon %>.svg" alt=""><div><h1><span class="level-tag level-<%= topic.level %>"><%= levelName(topic.level) %></span> <%= topic.no %>과 <%- talk(topic.title.replace(/^N\d /, '')) %></h1><p><%- talk(topic.intro) %></p></div></header>
+  <%- include('../partials/beginner') %>
+  <% if (topic.points.length) { %><section class="points"><h2>핵심만 먼저</h2><ul><% for (const p of topic.points) { %><li><%- talk(p) %></li><% } %></ul></section><% } %>
+  <% if (topic.compare.length) { %><section><h2>한국어와 나란히 보기</h2>
+    <div class="compare"><% for (const c of topic.compare) { %><div><span><%- talk(c.ko) %></span><strong lang="ja"><%- paint(c.jp) %></strong><span class="ko-sound"><%= soundOf(c.jp) %></span><small><%- talk(c.note) %></small></div><% } %></div></section><% } %>
+  <section class="study-first"><h2>문형 <%= patterns.length %>개 자세히</h2><p>뜻, 한글 발음, 만드는 법, 예문, 바꿔 쓰는 법을 모두 적었어요. 문장을 누르면 소리가 나와요.</p>
+    <nav class="chips mb-3" aria-label="문형 바로 가기"><% patterns.forEach((p, i) => { %><a class="chip-button is-small" href="#p-<%= i %>" ><span lang="ja"><%- p.sound ? ruby(p.front) : talk(p.front) %></span><% if (p.sound) { %> <small class="ko-sound"><%= p.sound %></small><% } %></a><% }) %></nav>
+    <div class="pattern-studies"><% patterns.forEach((p, i) => { %><article class="pattern-study" id="p-<%= i %>"><%- include('../partials/pattern-study', { p }) %></article><% }) %></div></section>
+  <% if (topic.mistakes.length) { %><section><h2>이렇게 틀려요</h2><p>문장을 누르면 고친 문장이 나와요. 먼저 머릿속으로 고쳐 보세요.</p>
+    <div class="fixes"><% for (const m of topic.mistakes) { const [wrong, right] = diff(m.wrong, m.right); %>
+      <button type="button" class="fix" aria-expanded="false" data-fix><span class="fix-wrong" lang="ja"><%- ruby(wrong) %></span><span class="ko-sound"><%= soundOf(m.wrong) %></span><span class="fix-ko"><%= m.ko %></span><span class="fix-right" hidden><strong lang="ja"><%- ruby(right) %></strong><span class="ko-sound"><%= soundOf(m.right) %></span><span><%- talk(m.why) %></span></span></button><% } %></div></section><% } %>
+  <% if (topic.forms.length) { %><section><h2>모양 바꾸기 연습</h2><p>이 과에서 나오는 활용만 모아서 12문제씩 풀어요.</p>
+    <div class="chips"><% for (const f of topic.forms) { %><a class="chip-button" href="/quiz?mode=set&amp;source=conj:<%= f %>"><%- talk(forms[f].label) %></a><% } %><a class="chip-button" href="/quiz?mode=set&amp;source=conj:<%= topic.forms.join(',') %>">섞어서</a><a class="chip-button" href="/conjugate">규칙 보기</a></div></section><% } %>
+  <div class="sticky-go"><% if (learned) { %><a class="btn btn-light btn-lg" href="/grammar/<%= topic.slug %>/learn">다시 배우기</a><a class="btn btn-primary btn-lg" href="/quiz?mode=set&amp;source=topic:<%= topic.slug %>">퀴즈 풀기</a><% } else { %><a class="btn btn-light btn-lg" href="/quiz?mode=set&amp;source=topic:<%= topic.slug %>">퀴즈</a><a class="btn btn-primary btn-lg" href="/grammar/<%= topic.slug %>/learn">한 장씩 배우기</a><% } %><% if (topic.next) { %><a class="btn btn-light btn-lg" href="/grammar/<%= topic.next.slug %>">다음 과</a><% } %></div>
+</article>
+<%- include('../partials/foot', { scripts: ['topic'] }) %>

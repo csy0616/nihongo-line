@@ -1,0 +1,6 @@
+<%- include('../partials/head') %>
+<h1 class="page-title">복습 노트</h1>
+<p class="lead-text">모르는 문제, 틀린 문제, 즐겨찾기가 모두 여기에 모여요. 틀린 문제는 두 번 이어서 맞히면 저절로 정리돼요.</p>
+<div id="notes"></div>
+<script type="application/json" id="data"><%- json(data) %></script>
+<%- include('../partials/foot', { scripts: ['notes'] }) %>

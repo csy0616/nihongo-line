@@ -1,0 +1,17 @@
+<%- include('../partials/head') %>
+<h1 class="page-title">활용 연습실</h1>
+<p class="lead-text">단어를 고르면 모든 활용이 한눈에 보여요. 모양을 누르면 왜 그렇게 되는지 알려 드려요.</p>
+<%- include('../partials/beginner') %>
+<div class="lab">
+  <div class="lab-pick"><div class="chips" id="kinds"><button type="button" class="chip-button" data-kind="verb" aria-pressed="true">동사</button><button type="button" class="chip-button" data-kind="adj" aria-pressed="false">형용사</button></div>
+    <label class="visually-hidden" for="word">단어</label><select id="word" class="form-select form-select-lg" lang="ja"></select></div>
+  <div class="lab-word" id="lab-word"></div>
+  <div class="lab-forms" id="lab-forms"></div>
+  <p class="lab-why" id="lab-why" aria-live="polite">궁금한 모양을 눌러 보세요.</p>
+</div>
+<section><h2><%- talk('て형 외우는 순서') %></h2>
+  <div class="te-chart"><% for (const [a, b, c] of [['う つ る', 'って', '{買/か}う → {買/か}って'], ['む ぶ ぬ', 'んで', '{飲/の}む → {飲/の}んで'], ['く', 'いて', '{書/か}く → {書/か}いて'], ['ぐ', 'いで', '{泳/およ}ぐ → {泳/およ}いで'], ['す', 'して', '{話/はな}す → {話/はな}して'], ['行く', 'って', '하나뿐인 예외']]) { %><div><span lang="ja"><%- talk(a) %></span><strong lang="ja"><%- talk(b) %></strong><small lang="ja"><%- talk(c) %></small></div><% } %></div></section>
+<section><h2>골라서 연습하기</h2><p>헷갈리는 모양만 여러 개 골라도 돼요. 12문제씩 나와요.</p>
+  <form class="drill" id="drill"><div class="chips"><% for (const [k, f] of Object.entries(forms)) { %><label class="chip"><input type="checkbox" name="f" value="<%= k %>" <%= k === 'te' ? 'checked' : '' %>><span><%- talk(f.of === 'adj' ? `형용사 ${f.label}` : f.label) %></span></label><% } %></div><button class="btn btn-primary btn-lg">연습 시작</button></form></section>
+<script type="application/json" id="data"><%- json({ words, forms }) %></script>
+<%- include('../partials/foot', { scripts: ['conjugate'] }) %>

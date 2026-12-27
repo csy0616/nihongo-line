@@ -1,0 +1,13 @@
+<%- include('../partials/head') %>
+<article class="topic-page">
+  <a class="back-link" href="/talk">회화 전체</a>
+  <header class="topic-head"><img src="/img/pic/<%= group.icon %>.svg" alt=""><div><h1><%= group.title %></h1><p><%= group.intro %></p></div></header>
+  <section class="speak" id="speak" aria-live="polite"><div><h2>말해 보기</h2><p>한국어만 보고 먼저 소리 내어 말한 다음, 눌러서 맞춰 보세요.</p></div><button type="button" class="btn btn-primary btn-lg" id="speak-start">시작</button></section>
+  <section><h2>표현 <%= group.items.length %>개</h2>
+    <div class="patterns"><% for (const i of group.items) { %>
+      <div class="pattern"><%- include('../partials/tone', { tone: i.detail.tone }) %><h3><button type="button" class="say" lang="ja" data-say="<%= i.front %>"><%- ruby(i.detail.label) %></button> <span class="ko-sound"><%= soundOf(i.detail.label) %></span> <small><%= i.meaning %></small></h3><p><%- ruby(i.detail.explain) %></p>
+        <button type="button" class="say example" lang="ja" data-say="<%= i.detail.full.replace(/\{([^/{}]+)\/[^{}]+\}/g, '$1') %>"><%- ruby(i.detail.full) %></button><p class="ko-sound"><%= soundOf(i.detail.full) %></p><p class="pattern-ko"><%= i.detail.ko %></p></div><% } %></div></section>
+  <div class="sticky-go"><% if (learned) { %><a class="btn btn-light btn-lg" href="/talk/phrases/<%= group.slug %>/learn">다시 배우기</a><% } else { %><a class="btn btn-primary btn-lg" href="/talk/phrases/<%= group.slug %>/learn">한 장씩 배우기</a><% } %><a class="btn <%= learned ? 'btn-primary' : 'btn-light' %> btn-lg" href="/quiz?mode=set&amp;source=phrase:<%= group.slug %>">퀴즈</a><% if (group.next) { %><a class="btn btn-light btn-lg" href="/talk/phrases/<%= group.next.slug %>">다음 표현</a><% } %></div>
+</article>
+<script type="application/json" id="data"><%- json(group.items.map((i) => ({ jp: i.detail.full, ko: i.detail.ko }))) %></script>
+<%- include('../partials/foot', { scripts: ['phrases'] }) %>

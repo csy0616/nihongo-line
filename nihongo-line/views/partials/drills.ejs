@@ -1,0 +1,2 @@
+<%# 한 가지만 골라 많이 푸는 연습. locals.where는 단 번호나 n5 같은 급수 %>
+<ul class="drills"><% for (const [key, d] of Object.entries(DRILLS)) { %><li><a href="/quiz?mode=set&amp;source=drill:<%= where %>:<%= key %>"><img src="/img/pic/<%= d.icon %>.svg" alt=""><%= d.name %></a></li><% } %></ul>
