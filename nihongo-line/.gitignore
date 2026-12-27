@@ -1,0 +1,8 @@
+node_modules/
+.env
+*.log
+.DS_Store
+
+# 개인 학습용 자료: 저작권이 있는 자료가 섞일 수 있어 저장소에 올리지 않는다
+data/personal/*
+!data/personal/README.md
