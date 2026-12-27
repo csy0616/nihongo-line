@@ -1,0 +1,8 @@
+이 앱에 들어 있는 다른 사람의 저작물
+
+- 획순 자료: KanjiVG, Ulrich Apel, CC BY-SA 3.0 (https://kanjivg.tagaini.net). strokes.json은 이 자료를 줄여 만들었고 같은 라이선스를 따릅니다.
+- 그림: Fluent Emoji, Microsoft, MIT
+- 가사 분석: kuromoji.js, Takuya Asano, Apache License 2.0 (https://github.com/takuyaa/kuromoji.js). 사전은 mecab-ipadic(IPA)입니다.
+- 폰 안의 데이터베이스: sql.js, MIT / SQLite, public domain
+- 화면: Bootstrap, MIT / EJS, Apache License 2.0
+- 글꼴: Jua, IBM Plex Sans KR, Zen Maru Gothic, SIL Open Font License 1.1 (https://openfontlicense.org). 쓰는 글자만 남기고 줄였습니다.
