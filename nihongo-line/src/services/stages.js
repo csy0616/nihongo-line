@@ -134,7 +134,7 @@ async function stage(user, slug, n) {
 }
 
 const DECKS = {
-  hiragana: '히라가나', katakana: '가타카나', word: '기초 단어', kanji: '기초 한자', phrase: '현지인 표현', mine: '내가 배운 것',
+  hiragana: '히라가나', katakana: '가타카나', word: '기초 단어', kanji: '기초 한자', phrase: '현지인 표현', mine: '내가 배운 것', reverse: '뜻 보고 읽기 (단어 전체)',
   ...Object.fromEntries(LEVELS.flatMap((l) => [[`word${l}`, `${levelName(l)} 단어`], [`kanji${l}`, `${levelName(l)} 한자`], [`kun${l}`, `${levelName(l)} 훈독`], [`reading${l}`, `${levelName(l)} 문장 속 한자`]])),
 };
 
@@ -150,9 +150,27 @@ function deckOf(deck, game) {
   return null;
 }
 
+/** 뜻을 보고 읽기를 맞히는 카드. 단어 자료를 거꾸로 쓴다. 오답은 다른 단어의 읽기다. */
+function reverseCard(item, pool) {
+  const wrongs = [...new Set(shuffle(pool)
+    .filter((p) => p.id !== item.id && p.reading !== item.reading)
+    .slice(0, 12).map((p) => p.reading))].slice(0, 5);
+  return { id: item.id, type: 'word', answer: item.reading, wrongs, front: item.meaning, sub: item.front || '', typed: null, speech: item.reading, pic: null };
+}
+let reverseAll = null;
+/** 단어 자료 전체를 뒤집은 카드. 처음 쓸 때 한 번만 만든다. */
+async function reverseCards() {
+  if (!reverseAll) {
+    const words = (await itemsRepo.sameType(['word'])).filter((i) => i.deck === 'core' && i.reading && i.meaning);
+    reverseAll = words.map((w) => reverseCard(w, words));
+  }
+  return reverseAll;
+}
+
 /** 자유롭게 하는 게임의 카드 */
 async function freePlay(user, deck, count = 40) {
   let items;
+  if (deck === 'reverse') return distinctCards(shuffle(await reverseCards()), count);
   if (/^kun\d$/.test(deck)) return distinctCards(await dojo.kunCards(Number(deck.at(-1))), count);
   if (/^reading\d$/.test(deck)) return distinctCards(await dojo.sentenceCards(Number(deck.at(-1))), count);
   if (deck.startsWith('dojo:')) return distinctCards(await dojo.stepCards(Number(deck.slice(5))), count);
