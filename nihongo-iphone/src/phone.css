@@ -1,0 +1,21 @@
+/* 아이폰 홈 화면 앱에만 필요한 모양 */
+@font-face { font-family: 'Jua'; src: url(jua.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'IBM Plex Sans KR'; font-weight: 400; src: url(plex-400.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'IBM Plex Sans KR'; font-weight: 600; src: url(plex-600.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Zen Maru Gothic'; font-weight: 500; src: url(maru-500.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Zen Maru Gothic'; font-weight: 700; src: url(maru-700.woff2) format('woff2'); font-display: swap; }
+html { -webkit-text-size-adjust: 100%; }
+body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button, .btn, .tabbar, .tile, .answer { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.topbar { padding-top: env(safe-area-inset-top); }
+.is-focus main { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+input, select, textarea { font-size: max(16px, 1em) !important; } /* 이보다 작으면 아이폰이 화면을 확대한다 */
+.dropup .dropdown-menu { max-height: 70dvh; overflow-y: auto; }
+.splash { display: grid; justify-items: center; gap: 1rem; padding: 26vh 1.5rem 0; text-align: center; } .splash .nori { width: 128px; } .splash p { font-size: 1.1rem; margin: 0; }
+.phone-toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 2000; display: flex; align-items: center; gap: .9rem; width: max-content; max-width: calc(100vw - 2rem); background: var(--ink); color: #fff; border-radius: 1rem; padding: .7rem 1.1rem; }
+.phone-toast .btn { flex: none; box-shadow: none; }
+.phone-busy { position: fixed; inset: 0; z-index: 1900; display: grid; place-content: center; justify-items: center; gap: .8rem; background: rgb(238 248 255 / .92); text-align: center; padding: 1.5rem; } .phone-busy .nori { width: 110px; } .phone-busy p { margin: 0; font-size: 1.1rem; }
+.settings { max-width: 40rem; margin: auto; } .settings > section { background: #fff; border-radius: 1.3rem; padding: 1.2rem 1.3rem; margin: 0 0 1rem !important; } .settings h2 { font-size: 1.3rem; } .settings p { margin-bottom: .8rem; } .settings .row-actions { display: flex; flex-wrap: wrap; gap: .7rem; }
+.settings .is-ok { color: var(--mint); font-weight: 600; } .settings ol { padding-left: 1.3rem; margin-bottom: .4rem; } .settings li { margin-bottom: .4rem; }
+.settings label.btn:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
+.dictate { display: grid; gap: .4rem; width: 100%; } .dictate small { color: var(--muted); }
