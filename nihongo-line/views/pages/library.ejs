@@ -1,0 +1,67 @@
+<%- include('../partials/head') %>
+<% const names = { kana: '가나', kanji: '한자', word: '단어', grammar: '문법', usage: '어법', proverb: '속담', phrase: '현지인 표현' };
+   const mine = deck === 'personal';
+   const box = (i) => i.box === null ? '' : `<span class="box-level" title="복습 단계 ${i.box}/6" aria-label="복습 단계 ${i.box}">${i.box}</span>`; %>
+<h1 class="page-title">도감</h1>
+<ul class="nav nav-pills mb-3">
+  <% for (const [k, v] of Object.entries(names)) { %><li class="nav-item"><a class="nav-link <%= !mine && k === type ? 'active' : '' %>" href="/library/<%= k %>"><%= v %></a></li><% } %>
+  <% for (const k of Object.keys(personal)) { %><li class="nav-item"><a class="nav-link <%= mine && k === type ? 'active' : '' %>" href="/library/<%= k %>?deck=personal">내 자료 <%= names[k] %></a></li><% } %>
+</ul>
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <form class="flex-grow-1" role="search" method="get">
+    <% if (mine) { %><input type="hidden" name="deck" value="personal"><% } %>
+    <input class="form-control" type="search" name="q" value="<%= q %>" placeholder="일본어, 읽기, 뜻으로 찾기" aria-label="도감에서 찾기">
+  </form>
+  <a class="btn btn-primary" href="/quiz?mode=practice&amp;types=<%= type %>&amp;deck=<%= deck %>"><%= names[type] %> 퀴즈 15문제</a>
+</div>
+<% if (level !== null) { %><div class="chips mb-3"><% for (const l of type === 'word' ? [...LEVELS, 0] : LEVELS) { %><a class="chip-button" href="/library/<%= type %>?level=<%= l %>" <%- l === level ? 'aria-current="page"' : '' %>><%= levelName(l) %></a><% } %></div><p class="small">JLPT는 공식 단어, 한자 목록을 내지 않아서 급수는 널리 쓰이는 분류를 따른 어림이에요.</p><% } %>
+<% if (!items.length) { %><p>찾는 항목이 없어요. 다른 말로 찾아보세요.</p><% } %>
+
+<% if (type === 'kana') { %>
+  <% for (const [script, label] of [['hiragana', '히라가나'], ['katakana', '가타카나']]) { const list = items.filter((i) => i.detail.script === script); if (!list.length) continue; %>
+  <h2><%= label %></h2>
+  <div class="kana-grid mb-4">
+    <% for (const i of list) { %><button type="button" class="kana-cell" data-say="<%= i.front %>"><span lang="ja"><%= i.front %></span><small><%= i.meaning %> <%= i.reading %></small></button><% } %>
+  </div>
+  <% } %>
+<% } else if (type === 'kanji') { let group = null; %>
+  <div class="kanji-grid">
+  <% for (const i of items) { const g = typeof i.detail.grade === 'number' ? gradeName(i.detail.grade) : i.detail.grade; if (g !== group) { group = g; %><h2><%= g %></h2><% } %>
+    <article class="kanji-card">
+      <a class="kanji-glyph" lang="ja" href="/write/char/<%= encodeURIComponent(i.front) %>" aria-label="<%= i.front %> 획순 보고 쓰기"><%= i.front %></a>
+      <div><strong><%= i.meaning %></strong> <%- box(i) %>
+        <dl><% if (i.detail.on) { %><dt>음독</dt><dd lang="ja"><%= i.detail.on %></dd><% } %><% if (i.detail.kun) { %><dt>훈독</dt><dd lang="ja"><%= i.detail.kun %></dd><% } %></dl>
+        <% if (i.detail.ex) { %><p><span lang="ja"><ruby><%= i.detail.ex.word %><rt><%= i.detail.ex.reading %></rt></ruby></span> <%= i.detail.ex.meaning %></p><% } %>
+      </div>
+    </article>
+  <% } %>
+  </div>
+<% } else if (type === 'word') { %>
+  <div class="table-responsive"><table class="table word-table align-middle">
+    <thead><tr><th>단어</th><th>뜻</th><th>발음</th><th class="d-none d-sm-table-cell">종류</th><th><span class="visually-hidden">복습 단계</span></th></tr></thead>
+    <tbody><% for (const i of items) { %><tr>
+      <td><button type="button" class="say <%= i.front.length > 6 ? 'is-long' : '' %>" lang="ja" data-say="<%= i.reading || i.front %>"><%- /[一-龯]/.test(i.front) && i.reading ? ruby(`{${i.front}/${i.reading}}`) : i.front %></button></td>
+      <td><% if (i.detail.pic) { %><img class="word-pic" src="/img/pic/<%= i.detail.pic %>.svg" alt="" loading="lazy"><% } %><%= i.meaning %></td><td><span class="ko-sound"><%= i.detail.ko %></span></td><td class="d-none d-sm-table-cell"><%= i.detail.pos %></td><td><%- box(i) %></td></tr><% } %></tbody>
+  </table></div>
+<% } else { %>
+  <div class="accordion" id="entries">
+  <% items.forEach((i, n) => { %>
+    <div class="accordion-item">
+      <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#e<%= n %>" aria-expanded="false" aria-controls="e<%= n %>">
+        <span><strong lang="ja"><%- /[가-힣]/.test(i.detail.label || i.front) && type !== 'proverb' ? talk(i.detail.label || i.front) : ruby(i.detail.label || i.front) %></strong><% if (i.detail.star) { %> <span class="must">중요</span><% } %><% if (type !== 'proverb' && nameSound(i.front)) { %><span class="ko-sound entry-sound"><%= nameSound(i.front) %></span><% } %><span class="entry-meaning"><%- type === 'proverb' ? i.meaning : talk(i.meaning) %></span></span><%- box(i) %></button></h2>
+      <div id="e<%= n %>" class="accordion-collapse collapse" data-bs-parent="#entries"><div class="accordion-body">
+        <% if (type === 'proverb') { %>
+          <p lang="ja"><button type="button" class="say" data-say="<%= i.front %>"><%= i.reading %></button></p>
+          <p>직역하면 "<%= i.detail.literal %>"</p><p class="mb-0"><%= i.detail.when %> 써요.</p>
+        <% } else { %>
+          <% if (i.detail.form) { %><p class="form-row"><b>붙는 모양</b> <%- talk(i.detail.form) %></p><% } %><% if (i.detail.tone) { %><p><%- include('../partials/tone', { tone: i.detail.tone }) %></p><% } %>
+          <p><%- talk(i.detail.explain) %></p>
+          <p class="example" lang="ja"><button type="button" class="say" data-say="<%= i.detail.full.replace(/\{([^/{}]+)\/[^{}]+\}/g, '$1') %>"><%- paint(i.detail.full) %></button><span class="ko-sound"><%= soundOf(i.detail.full) %></span></p>
+          <p class="mb-0"><%= i.detail.ko %></p>
+        <% } %>
+      </div></div>
+    </div>
+  <% }) %>
+  </div>
+<% } %>
+<%- include('../partials/foot') %>

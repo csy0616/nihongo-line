@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>니혼고선</title>
+<meta name="description" content="인터넷 없이도 폰에서 열리는 일본어 노선. 한자, 문법, 단어, 노래를 게임처럼 배워요.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#2369d8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="니혼고선">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<meta name="csrf-token" content="">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; worker-src 'self'; frame-src https://www.youtube-nocookie.com; base-uri 'none'; form-action 'self'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="bootstrap.min.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="phone.css">
+</head>
+<body>
+<div id="head"></div>
+<main id="main" class="container-lg page"><div class="splash"><!--NORI--><p id="splash-text" role="status">기차를 준비하고 있어요.</p></div></main>
+<template id="nori-template"><!--NORI--></template>
+<div id="toast" class="phone-toast" role="status" hidden></div>
+<div id="busy" class="phone-busy" role="status" hidden><!--NORI--><p></p></div>
+<script src="bootstrap.bundle.min.js"></script>
+<script src="ruby.js"></script>
+<script src="before.js"></script>
+<script src="app.js"></script>
+<script src="screens.js"></script>
+<script src="sql-wasm.js"></script>
+<script src="shell.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+<%- include('../partials/head') %>
+<h1 class="page-title">이번 주 순위</h1>
+<p>월요일마다 새로 시작해요.</p>
+<% if (!rows.length) { %><p>아직 아무도 없어요. 첫 번째가 되어 보세요.</p><% } else { %>
+<ol class="rank"><% for (const r of rows) { %><li class="<%= r.id === me.id ? 'is-me' : '' %>"><span><%= r.nickname %><%= r.id === me.id ? ' (나)' : '' %></span><strong><%= r.xp.toLocaleString() %> XP</strong></li><% } %></ol><% } %>
+<%- include('../partials/foot') %>

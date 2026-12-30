@@ -1,0 +1,24 @@
+<%- include('../partials/head') %>
+<% const keys = TENSES.map((t) => t.key); const hl = (text, key) => ruby(text).replaceAll('<mark>', `<mark class="hl-${key}">`); const say = (t) => t.replace(/\{([^/{}]+)\/[^{}]+\}/g, '$1').replace(/[⟦⟧]/g, ''); %>
+<article class="easy-page">
+<a class="back-link" href="/grammar">문법 코스 전체</a>
+<h1 class="page-title">한눈에 보는 문법</h1>
+<p class="lead-text">일본어 문장은 <strong>끝모양</strong>만 보면 돼요. 색칠한 곳이 바뀌는 자리예요.</p>
+<%- include('../partials/beginner') %>
+<section class="must-know" aria-labelledby="key"><h2 id="key">이것만 외우면 반은 끝</h2>
+  <div class="key-rules"><div><mark class="hl-neg" lang="ja">ない</mark><span class="ko-sound">나이</span><p>보이면 <strong>안 해요</strong></p></div><div><mark class="hl-past" lang="ja">た</mark><span class="ko-sound">타</span><p>로 끝나면 <strong>했어요</strong></p></div><div><mark class="hl-pastneg" lang="ja">なかった</mark><span class="ko-sound">나캇타</span><p>둘 다 있으니 <strong>안 했어요</strong></p></div></div></section>
+<section aria-labelledby="four"><div class="easy-bar"><h2 id="four">네 칸으로 끝내기</h2><div class="switch" role="group" aria-label="말투"><button type="button" data-style="polite" aria-pressed="true">정중한 말</button><button type="button" data-style="plain" aria-pressed="false">편한 말</button></div></div>
+  <% for (const style of ['polite', 'plain']) { %><div class="four" data-panel="<%= style %>" <%= style === 'plain' ? 'hidden' : '' %>>
+    <div class="four-head" aria-hidden="true"><span></span><% for (const t of TENSES) { %><span class="hl-<%= t.key %>"><%= t.name %></span><% } %></div>
+    <% for (const w of TABLE) { %><div class="four-row"><div class="four-name"><strong><%= w.ko.plain[0].replace(/(이)?다$/, w.pos === '명사' ? '' : '다') %></strong><small><%= w.group %></small></div>
+      <% w[style].forEach((t, i) => { %><button type="button" class="four-cell" data-say="<%= say(t) %>"><small class="four-tag"><%= TENSES[i].name %></small><span lang="ja"><%- hl(t, keys[i]) %></span><span class="ko-sound"><%= soundOf(t) %></span><small><%= w.ko[style][i] %></small></button><% }) %></div><% } %></div><% } %>
+  <div class="chips mt-3"><a class="btn btn-primary" href="/quiz?mode=set&amp;source=easy:tense">네 칸 퀴즈 풀기</a><a class="btn btn-light" href="/conjugate">다른 단어도 바꿔 보기</a></div></section>
+<section aria-labelledby="patterns"><h2 id="patterns">자주 쓰는 문형도 네 칸으로</h2>
+  <nav class="chips mb-3" aria-label="문형 묶음"><% for (const g of groups) { %><a class="chip-button" href="#g-<%= g.slug %>"><%= g.title %></a><% } %></nav>
+  <% for (const g of groups) { %><section class="easy-group" id="g-<%= g.slug %>"><header><img src="/img/pic/<%= g.icon %>.svg" alt=""><h3><%- talk(g.title) %> <small><%- talk(g.intro) %></small></h3><a class="btn btn-light btn-sm" href="/quiz?mode=set&amp;source=easy:<%= g.slug %>">퀴즈</a></header>
+    <div class="easy-cards"><% for (const p of g.patterns) { const t = topicOfFront(p.front); %><div class="easy-card"><h4><span lang="ja"><%- talk(p.name) %></span> <b><%- talk(p.meaning) %></b></h4><p class="easy-form"><%- talk(p.form) %></p><p class="easy-tip"><%- talk(p.tip) %></p>
+      <ul><% p.cells.forEach((c, i) => { if (c) { %><li><span class="dot hl-<%= keys[i] %>"><%= TENSES[i].name %></span><button type="button" lang="ja" data-say="<%= say(c.jp) %>"><%- hl(c.jp, keys[i]) %></button><span class="ko-sound"><%= soundOf(c.jp) %></span><small><%= c.ko %></small></li><% } }) %></ul>
+      <% if (t) { %><a class="small" href="/grammar/<%= t.slug %>">자세히 보기</a><% } %></div><% } %></div></section><% } %></section>
+<div class="sticky-go"><a class="btn btn-primary btn-lg" href="/quiz?mode=set&amp;source=easy:all">전부 섞어서 퀴즈</a></div>
+</article>
+<%- include('../partials/foot', { scripts: ['easy'] }) %>

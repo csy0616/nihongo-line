@@ -1,0 +1,47 @@
+<% const me = locals.me; const here = locals.path || '';
+   const all = [['/home', 'station', '노선도'], ['/grammar', 'puzzle-piece', '문법'], ['/kanji', 'writing-hand', '한자'], ['/words', 'books', '단어'], ['/wordbook', 'bookmark', '단어장'], ['/songs', 'headphone', '노래'], ['/games', 'video-game', '게임'], ['/talk', 'speech-balloon', '회화']];
+   const more = [['/jlpt', 'trophy', 'JLPT 준비'], ['/kanji/hot', 'fire', '시험 한자'], ['/notes', 'memo', '복습 노트'], ['/write', 'pencil', '한자 쓰기'], ['/plan', 'bullseye', '목표 바꾸기'], ['/stamps', 'sports-medal', '스탬프북'], ['/library/kana', 'open-book', '도감'], ['/stats', 'bar-chart', '내 기록'], ['/rank', 'trophy', '이번 주 순위']];
+   const by = (...hrefs) => hrefs.map((h) => all.find(([href]) => href === h));
+   const on = (href) => here.split('/')[1] === href.split('/')[1] || (href === '/home' && /^\/(day|learn)/.test(here)) || (href === '/grammar' && here.startsWith('/conjugate')); %>
+<header class="topbar">
+  <div class="container-lg topbar-in">
+    <a class="brand" href="<%= me ? '/home' : '/' %>"><%- include('nori') %><span>니혼고선</span></a>
+    <% if (me) { %>
+    <nav class="mainnav" aria-label="주 메뉴">
+      <% for (const [href, icon, label] of all) { %><a href="<%= href %>" <%- on(href) ? 'aria-current="page"' : '' %>><%= label %></a><% } %>
+    </nav>
+    <div class="topbar-side">
+      <span class="streak" title="연속 학습일"><img src="/img/pic/fire.svg" alt=""><%= me.streakNow %><span class="visually-hidden">일 연속 학습</span></span>
+      <div class="dropdown">
+        <button class="me-button dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">레벨 <%= me.level.level %></button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li class="dropdown-header"><%= me.nickname %></li>
+          <% for (const [href, icon, label] of more) { %><li><a class="dropdown-item" href="<%= href %>"><img src="/img/pic/<%= icon %>.svg" alt=""><%= label %></a></li><% } %>
+          <li><hr class="dropdown-divider"></li>
+          <li><button class="dropdown-item" type="button" data-toggle-pref="furigana" aria-pressed="true">후리가나 표시</button></li>
+          <li class="nav-level"><span class="dropdown-header">한글 발음</span><%- include('level') %></li>
+          <li><button class="dropdown-item" type="button" data-toggle-pref="sound" aria-pressed="true">효과음</button></li>
+          <li><hr class="dropdown-divider"></li>
+          <% if (me.is_guest) { %>
+          <li><a class="dropdown-item" href="/signup">가입하고 기록 저장하기</a></li>
+          <li><a class="dropdown-item" href="/login">다른 계정으로 로그인</a></li>
+          <% } else { %>
+          <li><form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="dropdown-item">로그아웃</button></form></li>
+          <% } %>
+        </ul>
+      </div>
+    </div>
+    <% } else { %>
+    <div class="topbar-side"><a class="btn btn-light btn-sm" href="/login">로그인</a></div>
+    <% } %>
+  </div>
+</header>
+<% if (me) { const tabs = by('/home', '/kanji', '/grammar', '/games'); %>
+<nav class="tabbar" aria-label="아래 메뉴">
+  <% for (const [href, icon, label] of tabs) { %><a href="<%= href %>" <%- on(href) ? 'aria-current="page"' : '' %>><img src="/img/pic/<%= icon %>.svg" alt=""><%= label %></a><% } %>
+  <div class="dropup"><button type="button" data-bs-toggle="dropdown" aria-expanded="false"><img src="/img/pic/compass.svg" alt="">더 보기</button>
+    <ul class="dropdown-menu dropdown-menu-end">
+      <% for (const [href, icon, label] of [...by('/songs', '/talk', '/words', '/wordbook'), ...more]) { %><li><a class="dropdown-item" href="<%= href %>"><img src="/img/pic/<%= icon %>.svg" alt=""><%= label %></a></li><% } %>
+    </ul></div>
+</nav>
+<% } %>

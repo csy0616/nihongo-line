@@ -1,0 +1,20 @@
+<%- include('../partials/head') %>
+<h1 class="page-title">회화</h1>
+<p class="lead-text">현지인이 실제로 쓰는 말을 익히고, 상황극에서 바로 써 봐요.</p>
+<a class="lab-banner is-talk" href="/talk/answer"><img src="/img/pic/speaking-head.svg" alt=""><span><strong>대답 연습</strong><small>질문 <%= answering.total %>개에 바로 대답하기. 고르기부터 안 보고 말하기까지 네 단계예요. 지금 <%= answering.sure %>개는 자신 있어요.</small></span></a>
+<section aria-labelledby="phrases"><h2 id="phrases">현지인 표현 <small><%= facts.phrases %>개</small></h2>
+  <ul class="topics">
+    <% for (const g of phrases) { %><li><a class="topic" href="/talk/phrases/<%= g.slug %>"><img src="/img/pic/<%= g.icon %>.svg" alt=""><span><strong><%= g.title %></strong><small><%= g.intro %></small></span><% if (g.cleared) { %><span class="seal">통과</span><% } %></a></li><% } %>
+  </ul></section>
+<section aria-labelledby="scenes"><h2 id="scenes">상황극 <small><%= list.length %>편</small></h2>
+<p>상대의 말에 맞는 대답을 고르면 대화가 이어져요. 틀려도 왜 어색한지 바로 알려 줍니다.</p>
+<div class="talk-list">
+  <% list.forEach((d, i) => { %>
+  <a class="talk-row" href="/talk/<%= d.slug %>">
+    <span class="line-mark line-talk" aria-hidden="true"><%= i + 1 %></span>
+    <span class="flex-grow-1"><strong><%= d.title %></strong> <span lang="ja" class="text-body-secondary"><%- ruby(d.place) %></span><small><%= d.intro %></small></span>
+    <span class="talk-score"><%= d.best === null ? '새 대화' : `${d.best}/${d.turns}` %></span>
+  </a>
+  <% }) %>
+</div></section>
+<%- include('../partials/foot') %>

@@ -1,0 +1,11 @@
+<%# 한자 하나: 훈과 음을 따로, 음독과 훈독마다 관련 단어 전부, 문장. locals.k, locals.slot은 획순 자리 %>
+<% const plainOf = (t) => t.replace(/\{([^/{}]+)\/[^{}]+\}/g, '$1').replace(/[⟦⟧]/g, ''); const FIRST = 8;
+const word = (w) => { %><li><button type="button" data-say="<%= w.reading %>"><span lang="ja"><%- wordRuby(w) %></span><span class="ko-sound"><%= w.sound %></span><small><%= w.meaning %></small></button></li><% };
+const list = (words) => { %><ul class="study-words"><% words.slice(0, FIRST).forEach(word); %></ul><% if (words.length > FIRST) { %><details class="more-words"><summary>나머지 <%= words.length - FIRST %>개 더 보기</summary><ul class="study-words"><% words.slice(FIRST).forEach(word); %></ul></details><% } };
+const part = (kind, title, note, readings) => { %><section class="ks-part is-<%= kind %>"><h3><%= title %> <small><%= note %></small></h3><% for (const r of readings) { %><div class="ks-reading"><button type="button" class="ks-sound" data-say="<%= r.say %>"><strong lang="ja"><%= r.kana %></strong><span class="ko-sound"><%= r.sound %></span></button><% if (r.words.length) { list(r.words); } else { %><p class="ks-none">자주 쓰는 단어가 없어요. 읽기만 알아 두세요.</p><% } %></div><% } %></section><% }; %>
+<div class="ks-names"><% for (const n of k.names) { %><p class="ks-name is-hun"><small>훈 (뜻)</small><strong><%= n.hun %></strong></p><p class="ks-name is-eum"><small>음 (소리)</small><strong><%= n.eum %></strong></p><% } %></div>
+<% if (k.hint) { %><p class="ks-hint"><%= k.hint %></p><% } %>
+<% if (k.kun.length) { part('kun', '훈독', '뜻으로 읽는 일본어 소리', k.kun); } %>
+<% if (k.on.length) { part('on', '음독', '한자 소리로 읽는 일본어 소리', k.on); } %>
+<% if (k.others.length) { %><section class="ks-part"><h3>특별하게 읽는 단어 <small>통째로 외워요</small></h3><% list(k.others); %></section><% } %>
+<% if (k.sentences.length) { %><section class="ks-part"><h3>문장에서 보기</h3><ul class="study-lines"><% for (const s of k.sentences.slice(0, locals.lines || 8)) { %><li><button type="button" class="line-say" data-say="<%= plainOf(s.jp) %>"><span lang="ja"><%- ruby(s.jp) %></span><% if (s.sound) { %><span class="ko-sound"><%= s.sound %></span><% } %><span class="line-ko"><%= s.ko %></span></button></li><% } %></ul></section><% } %>

@@ -1,0 +1,14 @@
+<%- include('../partials/head') %>
+<h1 class="page-title">한자 쓰기</h1>
+<p class="lead-text">획순을 보고, 따라 쓰고, 안 보고 쓴 다음 훈과 음을 맞혀요. 네 단계를 지나면 손과 머리가 함께 기억해요.</p>
+<div class="chips mb-4"><% for (const [k, t] of [['hiragana', '히라가나'], ['katakana', '가타카나'], ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [String(n), gradeName(n).replace('초등 ', '')])]) { %><a class="chip-button" href="/write?tab=<%= k %>" <%- k === tab ? 'aria-current="page"' : '' %>><%= t %></a><% } %></div>
+<div class="units">
+  <% for (const [day, list] of units) { const n = list.filter((i) => written.has(i.id)).length; %>
+  <section class="unit <%= n === list.length ? 'is-done' : '' %>">
+    <div class="unit-chars" lang="ja"><% for (const i of list) { %><a href="/write/char/<%= encodeURIComponent(i.front) %>" class="<%= written.get(i.id) === 0 ? 'is-perfect' : written.has(i.id) ? 'is-written' : '' %>" title="<%= i.meaning %>"><%= i.front %></a><% } %></div>
+    <div class="unit-side"><small><%= n %>/<%= list.length %> 써 봄</small><% if (!isKana) { %><a class="btn btn-light btn-sm" href="/chant/<%= day %>">리듬</a><% } %><a class="btn btn-primary btn-sm" href="/write/day/<%= day %><%= isKana ? '?type=kana' : '' %>">쓰기</a></div>
+  </section>
+  <% } %>
+</div>
+<p class="small mt-3">노란 글자는 한 번도 틀리지 않고 외워 쓴 글자예요. 획순 자료는 <a href="https://kanjivg.tagaini.net" rel="noopener" target="_blank">KanjiVG</a>(CC BY-SA 3.0)를 썼어요.</p>
+<%- include('../partials/foot') %>

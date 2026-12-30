@@ -1,0 +1,28 @@
+<%- include('../partials/head') %>
+<% const { level, sets, go } = hot; const n = levelName(level); const boxName = (b) => (b < 0 ? '새 글자' : b === 0 ? '흔들려요' : b === 1 ? '훈음을 알아요' : b < 4 ? '단어로 읽어요' : '문장에서 읽어요'); %>
+<h1 class="page-title">시험에 잘 나오는 한자</h1>
+<p class="lead-text">급수마다 나올 만한 한자부터 네 자씩 배우고 바로 풀어요. 시험까지 시간이 없을 때 여기부터 하세요.</p>
+<nav class="level-tabs is-five" aria-label="급수와 배운 묶음"><% for (const l of hot.levels) { %><a class="level-<%= l.level %>" href="/kanji/hot?level=<%= l.level %>" <%- l.level === level ? 'aria-current="true"' : '' %>><strong><%= levelName(l.level) %></strong><small><%= l.done %>/<%= l.total %></small><i style="width:<%= Math.round((l.done / l.total) * 100) %>%"></i></a><% } %></nav>
+
+<section class="go-card level-<%= level %>" aria-labelledby="go-title">
+  <% if (go) { %><div class="go-head"><h2 id="go-title"><%= n %> <%= go.no %>묶음</h2></div>
+  <ul class="hot-now"><% for (const k of go.kanji) { %><li><a href="/kanji/<%= encodeURIComponent(k.char) %>"><strong lang="ja"><%= k.char %></strong><span><%= k.meaning %></span></a></li><% } %></ul>
+  <a class="btn btn-primary btn-lg go-big" href="<%= go.href %>"><%= go.no > 1 ? '이어서 배우기' : '배우기 시작' %></a>
+  <% } else { %><div class="go-head"><h2 id="go-title"><%= n %> 시험 한자를 모두 배웠어요!</h2></div><% } %>
+  <a class="btn btn-light btn-lg go-big mt-2" href="/quiz?mode=set&amp;source=hot:n<%= level %>:test">시험처럼 스무 문제 풀기</a>
+</section>
+
+<section aria-labelledby="drill"><h2 id="drill">약한 것만 골라 풀기</h2><p><%= n %> 시험 한자 <%= hot.count %>자에서 스무 문제씩 나와요.</p>
+  <%- include('../partials/drills', { where: `h${level}`, DRILLS }) %></section>
+
+<section aria-labelledby="sets"><h2 id="sets"><%= n %> 시험 한자 <%= hot.count %>자</h2>
+  <p>앞 묶음일수록 더 자주 쓰이는 한자예요. 글자를 누르면 뜻과 단어를 자세히 볼 수 있어요.</p>
+  <details class="hot-why"><summary>어떻게 골랐나요?</summary>
+    <p>JLPT는 어떤 한자가 나오는지 공개하지 않아요. 그래서 기출 횟수가 아니라 두 가지로 어림했어요.</p>
+    <ol><li><strong><%= n %>까지의 단어에 많이 들어가는 한자</strong> (이 앱의 단어 목록에서 센 수, 70%)</li><li><strong>일본 신문에 자주 나오는 한자</strong> (KANJIDIC의 빈도 순위, 30%)</li></ol>
+    <p><%= n %> 한자 <%= hot.all %>자 가운데 앞에서 <%= hot.count %>자를 골랐어요. 빠진 한자도 시험에 나올 수 있으니 나머지는 <a href="/kanji?level=<%= level %>#steps">한자 도장</a>에서 이어서 배우세요.</p></details>
+  <ol class="hot-sets"><% for (const s of sets) { %><li class="<%= s.cleared ? 'is-done' : '' %> <%= go && s.no === go.no ? 'is-now' : '' %>">
+    <a class="hot-go" href="<%= s.href %>"><strong><%= s.no %>묶음</strong><small><%= s.cleared ? '다시 풀기' : '배우기' %></small></a>
+    <ul><% for (const k of s.kanji) { %><li><a class="b-<%= k.box < 0 ? 'new' : Math.min(k.box, 4) %>" href="/kanji/<%= encodeURIComponent(k.char) %>" title="<%= boxName(k.box) %>"><strong lang="ja"><%= k.char %></strong><span><%= k.meaning %></span><small>단어 <%= k.words %>개</small></a></li><% } %></ul></li><% } %></ol>
+</section>
+<%- include('../partials/foot') %>

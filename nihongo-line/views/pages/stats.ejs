@@ -1,0 +1,47 @@
+<%- include('../partials/head') %>
+<% const names = { kana: '가나', kanji: '한자', word: '단어', grammar: '문법', usage: '어법', proverb: '속담', phrase: '현지인 표현' };
+   const shade = (n) => (n === 0 ? 0 : n < 60 ? 1 : n < 200 ? 2 : n < 500 ? 3 : 4);
+   const first = (new Date(data.calendar[0].date + 'T00:00:00Z').getUTCDay() + 6) % 7; %>
+<h1 class="page-title">내 기록</h1>
+<dl class="figures">
+  <div><dt>연속 학습</dt><dd><%= me.streakNow %>일</dd></div>
+  <div><dt>최고 연속</dt><dd><%= me.best_streak %>일</dd></div>
+  <div><dt>전체 경험치</dt><dd><%= me.xp.toLocaleString() %></dd></div>
+  <div><dt>레벨</dt><dd><%= me.level.level %></dd></div>
+</dl>
+<div class="row gx-lg-5 gy-5">
+  <div class="col-lg-7">
+    <h2>과목별 진도</h2>
+    <p class="text-body-secondary">진한 색은 일주일 넘게 기억한 항목, 연한 색은 한 번이라도 본 항목이에요.</p>
+    <% for (const t of data.types) { const n = t.correct + t.wrong; %>
+    <div class="subject line-<%= t.type %>">
+      <span><strong><%= names[t.type] %></strong><small><%= t.seen %>/<%= t.total %>개 학습, <%= n ? `정답률 ${Math.round(t.correct / n * 100)}%` : '아직 푼 문제 없음' %></small></span>
+      <div class="subject-bar" role="img" aria-label="<%= t.total %>개 중 <%= t.seen %>개 학습, <%= t.mastered %>개 오래 기억"><i class="seen" style="width:<%= t.seen / t.total * 100 %>%"></i><i class="mastered" style="width:<%= t.mastered / t.total * 100 %>%"></i></div>
+    </div>
+    <% } %>
+  </div>
+  <div class="col-lg-5">
+    <h2>최근 5주</h2>
+    <div class="calendar">
+      <% for (let i = 0; i < first; i += 1) { %><span></span><% } %>
+      <% for (const c of data.calendar) { %><span class="day-cell heat-<%= shade(c.xp) %>" title="<%= c.date %> <%= c.xp %>XP, <%= c.answers %>문제"><span class="visually-hidden"><%= c.date %> <%= c.xp %>XP</span></span><% } %>
+    </div>
+    <h2 class="mt-5">앞으로 할 복습</h2>
+    <p>지금 <strong><%= data.upcoming.now_due %></strong>개, 하루 안에 <strong><%= data.upcoming.day_due %></strong>개, 일주일 안에 <strong><%= data.upcoming.week_due %></strong>개</p>
+    <% if (data.upcoming.now_due) { %><a class="btn btn-primary" href="/quiz?mode=review">지금 복습하기</a><% } %>
+  </div>
+  <div class="col-lg-7">
+    <h2>자주 틀리는 것</h2>
+    <% if (!data.weak.length) { %><p>아직 없어요. 퀴즈를 풀면 여기에 모입니다.</p><% } else { %>
+    <ul class="weak-list"><% for (const w of data.weak) { %><li><span lang="ja"><%= w.front %></span><span><%= w.type === 'kana' ? `${w.meaning} (${w.reading})` : w.meaning %></span><small><%= w.wrong %>번 틀림</small></li><% } %></ul>
+    <a class="btn btn-light" href="/quiz?mode=weak">모아서 풀기</a><% } %>
+  </div>
+  <div class="col-lg-5">
+    <h2>실력 측정 점수</h2>
+    <% if (!data.tests.length) { %><p>처음 점수를 재 두면 나중에 얼마나 늘었는지 볼 수 있어요.</p><% } else { %>
+    <ol class="test-list"><% for (const t of data.tests) { const p = Math.round(t.correct / t.total * 100); %><li><span><%= new Intl.DateTimeFormat('ko-KR', { month: 'short', day: 'numeric', timeZone: 'Asia/Seoul' }).format(t.finished_at) %> <%= t.segment || '기초' %></span><div class="subject-bar"><i class="mastered" style="width:<%= p %>%"></i></div><strong><%= p %>점</strong></li><% } %></ol><% } %>
+    <div class="chips"><a class="chip-button" href="/quiz?mode=test">기초 측정</a><% for (const l of LEVELS) { %><a class="chip-button" href="/quiz?mode=test&amp;level=<%= l %>"><%= levelName(l) %></a><% } %></div>
+    <p class="mt-3"><a href="/jlpt">독해와 청해까지 있는 JLPT 모의시험 보기</a></p>
+  </div>
+</div>
+<%- include('../partials/foot') %>

@@ -1,0 +1,28 @@
+<%- include('../partials/head') %>
+<% const link = (o) => { const p = { type, set, group: group || '', ...o }; return `/wordbook?${Object.entries(p).filter(([, v]) => v).map(([k, v]) => `${k}=${v}`).join('&')}`; };
+   const jp = (i) => (i.type === 'word' && i.reading !== i.front && /[一-龯]/.test(i.front) ? ruby(`{${i.front}/${i.reading}}`) : i.detail.label ? ruby(i.detail.label) : i.front); %>
+<h1 class="page-title">단어장</h1>
+<div class="book-tools">
+  <div class="chips"><% for (const [k, t] of Object.entries(TYPES)) { %><a class="chip-button" href="<%= link({ type: k, group: '' }) %>" <%- k === type ? 'aria-current="page"' : '' %>><%= t %></a><% } %></div>
+  <div class="chips"><% for (const [k, t] of Object.entries(SETS)) { %><a class="chip-button is-small" href="<%= link({ set: k }) %>" <%- k === set ? 'aria-current="page"' : '' %>><%= t %></a><% } %></div>
+  <% if (groups.length) { %><form method="get" class="book-group"><input type="hidden" name="type" value="<%= type %>"><input type="hidden" name="set" value="<%= set %>"><label class="visually-hidden" for="group">범위</label><select class="form-select" id="group" name="group"><option value="">모든 범위</option><% for (const [v, t] of groups) { %><option value="<%= v %>" <%= v === group ? 'selected' : '' %>><%= t %></option><% } %></select></form><% } %>
+</div>
+<div class="book-modes" role="group" aria-label="보는 방법" id="modes">
+  <button type="button" data-mode="show" aria-pressed="true">다 보기</button><button type="button" data-mode="hide-ko" aria-pressed="false">뜻 가리기</button><button type="button" data-mode="hide-jp" aria-pressed="false">일본어 가리기</button><button type="button" data-mode="check" aria-pressed="false">바로 맞히기</button>
+</div>
+<p class="book-score" id="score" aria-live="polite" hidden></p>
+<% if (!book.items.length) { %><p class="empty"><%= { star: '별을 누른 것이 여기에 모여요.', wrong: '지금은 틀린 것이 없어요.', today: '오늘 푼 것이 여기에 모여요.', new: '모두 한 번씩 봤어요.' }[set] || '보여 줄 것이 없어요.' %></p><% } %>
+<ul class="book" id="book" data-view="show">
+  <% for (const i of book.items) { %>
+  <li data-id="<%= i.id %>" data-choices="<%= JSON.stringify(i.choices) %>">
+    <button type="button" class="star" aria-pressed="<%= i.starred %>" aria-label="<%= i.front %> 별표"></button>
+    <% if (type === 'word') { %><span class="book-pic"><% if (i.detail.pic) { %><img src="/img/pic/<%= i.detail.pic %>.svg" alt="" loading="lazy"><% } %></span><% } %>
+    <button type="button" class="book-jp" lang="ja" data-say="<%= i.reading || i.detail.ex?.reading || (type === 'phrase' ? i.front : '') %>"><%- jp(i) %><% if (i.detail.star) { %> <span class="must">중요</span><% } %><% if (type === 'grammar' && nameSound(i.front)) { %><span class="ko-sound entry-sound"><%= nameSound(i.front) %></span><% } %></button>
+    <button type="button" class="book-ko"><span><%= i.meaning %></span><% if (type === 'kanji') { %><small lang="ja"><%= [i.detail.on, i.detail.kun].filter(Boolean).join(' / ') %></small><% } else if (type === 'word') { %><small class="ko-sound"><%= i.detail.ko %></small><% } else { %><small lang="ja"><%- paint(i.detail.full) %></small><small class="ko-sound"><%= soundOf(i.detail.full) %></small><% } %></button>
+    <div class="book-check"></div>
+  </li>
+  <% } %>
+</ul>
+<% if (book.pages > 1) { %><nav class="pager" aria-label="쪽"><% if (page > 1) { %><a class="btn btn-light" href="<%= link({ page: page - 1 }) %>">이전</a><% } %><span><%= page %>/<%= book.pages %>쪽</span><% if (page < book.pages) { %><a class="btn btn-light" href="<%= link({ page: page + 1 }) %>">다음</a><% } %></nav><% } %>
+<% if (['star', 'wrong', 'today'].includes(set) && book.items.length) { %><div class="sticky-go"><a class="btn btn-light btn-lg" href="/notes">복습 노트</a><a class="btn btn-primary btn-lg" href="/quiz?mode=set&amp;source=book:<%= set %>"><%= SETS[set] %> 퀴즈로 풀기</a></div><% } %>
+<%- include('../partials/foot', { scripts: ['wordbook'] }) %>

@@ -1,0 +1,10 @@
+<%- include('../partials/head') %>
+<h1 class="page-title">스탬프북</h1>
+<p>역을 하나 통과할 때마다 기념 도장이 찍혀요. 지금까지 <%= trip.clearedCount %>개를 모았어요.</p>
+<% for (const r of regions) { const list = trip.days.filter((d) => d.grade === r.grade); %>
+<section class="stamp-page region-<%= r.slug %>"><h2><%= r.name %> <small><%= list.filter((d) => d.cleared).length %>/<%= list.length %></small></h2>
+  <ul class="stamps">
+    <% for (const d of list) { %><li><a class="stamp-slot <%= d.cleared ? 'is-on' : '' %>" href="/day/<%= d.day %>" style="--tilt:<%= (d.day * 37) % 17 - 8 %>deg" aria-label="<%= d.day %>번 역 <%= d.theme %>, <%= d.cleared ? '도장 있음' : '아직 없음' %>"><span lang="ja"><%= d.name.slice(0, 3) %></span><small><%= d.day %></small></a></li><% } %>
+  </ul></section>
+<% } %>
+<%- include('../partials/foot') %>

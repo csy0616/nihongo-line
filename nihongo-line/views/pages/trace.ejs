@@ -1,0 +1,5 @@
+<%- include('../partials/head', { focus: true }) %>
+<div class="focus-head"><a class="btn-close" href="<%= back %>" aria-label="쓰기 목록으로"></a><h1 class="visually-hidden">획순 따라 쓰기</h1><div class="track flex-grow-1" id="track" aria-hidden="true"><i></i></div><span class="focus-count" id="count"></span></div>
+<div id="trace" class="trace"></div>
+<script type="application/json" id="data"><%- json({ sheet, back }) %></script>
+<%- include('../partials/foot', { scripts: ['strokes', 'stroke-view', 'trace'] }) %>

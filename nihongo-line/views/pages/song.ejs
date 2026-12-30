@@ -1,0 +1,76 @@
+<%- include('../partials/head') %>
+<% const own = !song.slug; const search = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${song.title} ${song.artist} 公式`)}`;
+   const findLyrics = `https://www.google.com/search?q=${encodeURIComponent(`${song.title} ${song.artist} 歌詞`)}`;
+   const lyricsUrl = own ? `/songs/mine/${song.id}/lyrics` : `/songs/${song.slug}/lyrics`;
+   const lines = text?.lines || []; const quiz = own ? `mysong:${song.id}` : `song:${song.slug}`;
+   const plain = (t) => t.replace(/\{([^/{}]+)\/[^{}]+\}/g, '$1').replace(/[⟦⟧]/g, '');
+   const { word: words, kanji, grammar } = flow.parts; const SHOW = 12; const has = lines.length > 0; %>
+<article class="topic-page song-page">
+  <a class="back-link" href="/songs">노래 전체</a>
+  <header class="song-head"><h1 lang="ja"><%= song.title %></h1><p lang="ja"><%= song.artist %></p><% if (song.intro) { %><p><%= song.intro %></p><% } %></header>
+  <nav class="song-nav" aria-label="이 노래에서 할 일"><a href="#story">뜻</a><a href="#words">단어</a><a href="#kanji">한자</a><a href="#patterns">문법</a><a href="#lyrics">가사 분석</a><a href="#sing">따라 부르기</a><a href="#quiz">퀴즈, 게임</a></nav>
+  <% if (song.video) { %>
+  <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/<%= song.video %>" title="<%= song.title %> 유튜브 영상" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+  <p class="video-help">영상이 나오지 않으면 <a href="https://www.youtube.com/watch?v=<%= song.video %>" target="_blank" rel="noopener">유튜브에서 열기</a>나 <a href="<%= search %>" target="_blank" rel="noopener">유튜브에서 찾기</a>를 눌러 주세요.</p>
+  <% } else { %><p><a class="btn btn-light" href="<%= search %>" target="_blank" rel="noopener">유튜브에서 공식 영상 찾기</a></p><% } %>
+
+  <section id="story"><h2>노래 전체 뜻</h2>
+    <% if (song.story) { %><div class="story"><p class="story-title"><span lang="ja"><%= song.title %></span> <strong><%= song.titleKo %></strong></p><p><%= song.story %></p></div><% } %>
+    <% if (lines.some((l) => l.ko)) { %><details class="story-full" <%= song.story ? '' : 'open' %>><summary>해석만 이어서 읽기</summary><% for (const l of lines) { if (l.ko) { %><p class="<%= l.gap ? 'has-gap' : '' %>"><%= l.ko %></p><% } } %></details>
+    <% } else if (!song.story) { %><p>가사에 한국어 해석을 함께 넣으면 여기에 전체 뜻을 이어서 보여 줘요.</p><% } %></section>
+
+  <section id="plan"><h2>차례대로 배우기</h2><p>카드로 보고 바로 풀어요. 끝나면 다음으로 이어지고, 마지막에 가사를 읽고 따라 불러요.</p>
+    <% const todo = steps.find((s) => !s.cleared); const doneOf = (part) => steps.filter((s) => s.part === part); %>
+    <ol class="song-steps"><% for (const [part, name] of [['word', '단어'], ['kanji', '한자'], ['grammar', '문법']]) { const list = doneOf(part); if (!list.length) continue; const n = list.filter((s) => s.cleared).length; %>
+      <li class="<%= n === list.length ? 'is-done' : '' %>"><strong><%= name %> <%= flow.parts[part].length %>개</strong><div class="step-dots"><% for (const s of list) { %><a href="<%= s.href %>" class="<%= s.cleared ? 'is-done' : '' %> <%= s === todo ? 'is-now' : '' %>" aria-label="<%= s.name %><%= s.cleared ? ' 마침' : '' %>"><%= s.no %></a><% } %></div></li><% } %>
+      <li class="<%= has ? 'is-done' : '' %>"><strong>가사 분석</strong><a href="#lyrics"><%= has ? '보러 가기' : '가사 넣기' %></a></li>
+      <li class="<%= (text?.sung || 0) > 2 ? 'is-done' : '' %>"><strong>따라 부르기</strong><a href="<%= has ? `/songs/mine/${text.id}/sing` : '#sing' %>"><%= has ? '부르기' : '가사를 넣으면 열려요' %></a></li></ol>
+    <a class="btn btn-primary btn-lg go-big" href="<%= todo ? todo.href : has ? `/songs/mine/${text.id}/sing` : '#lyrics' %>"><%= todo ? `${todo.name} ${steps.some((s) => s.cleared) ? '이어서 배우기' : '배우기 시작'}` : has ? '따라 부르기' : '가사 넣고 분석하기' %></a></section>
+
+  <section id="words"><h2>단어 정리 <small><%= flow.parts.word.length %>개</small></h2>
+    <% if (flow.parts.borrowed && flow.parts.word.length) { %><p>아직 가사가 없어서 이 노래의 한자가 들어간 대표 단어를 골랐어요. 가사를 넣으면 가사 속 단어로 바뀌어요.</p><% } %>
+    <% const wordRow = (w) => { %><li><button type="button" data-say="<%= w.reading || w.front %>"><span lang="ja"><%- wordRuby(w) %></span><span class="ko-sound"><%= soundOf(wordText(w)) %></span><small><%= w.meaning %><% if (w.count > 1) { %> <b><%= w.count %>번</b><% } %></small></button></li><% }; %>
+    <ul class="study-words song-words"><% flow.parts.word.slice(0, SHOW).forEach(wordRow) %></ul><% if (flow.parts.word.length > SHOW) { %><details class="more-words"><summary>나머지 <%= flow.parts.word.length - SHOW %>개 더 보기</summary><ul class="study-words song-words"><% flow.parts.word.slice(SHOW).forEach(wordRow) %></ul></details><% } %></section>
+
+  <section id="kanji"><h2>한자 정리 <small><%= flow.parts.kanji.length %>자</small></h2>
+    <% const kanjiRow = (k) => { const used = flow.parts.word.filter((w) => w.front.includes(k.front)).slice(0, 3); %><li><a class="sk-char" lang="ja" href="/kanji/<%= encodeURIComponent(k.front) %>"><%= k.front %></a><div><strong><%= k.meaning %></strong><small lang="ja"><%= [k.detail?.on && `음 ${k.detail.on}`, k.detail?.kun && `훈 ${k.detail.kun}`].filter(Boolean).join(' / ') %></small><% if (used.length) { %><p><% for (const w of used) { %><span><span lang="ja"><%- wordRuby(w) %></span> <%= w.meaning.split(',')[0] %></span><% } %></p><% } %></div></li><% }; %>
+    <ul class="song-kanji"><% flow.parts.kanji.slice(0, SHOW).forEach(kanjiRow) %></ul><% if (flow.parts.kanji.length > SHOW) { %><details class="more-words"><summary>나머지 <%= flow.parts.kanji.length - SHOW %>자 더 보기</summary><ul class="song-kanji"><% flow.parts.kanji.slice(SHOW).forEach(kanjiRow) %></ul></details><% } %>
+    <% if (text?.others.length) { %><p class="small mt-2">상용한자에 없는 글자: <span lang="ja"><%= text.others.join(' ') %></span></p><% } %></section>
+
+  <section id="patterns"><h2>문법 정리 <small><%= grammar.length %>개</small></h2>
+    <% if (song.points.length) { %><p>노래에서 들리는 모양과, 그 모양이 어떻게 만들어졌는지예요. 들었으면 동그라미를 눌러 보세요.</p>
+    <div class="points-list"><% for (const p of song.points) { const t = topicOfFront(p.front); const item = song.items.find((i) => i.front === p.front); %><div class="point"><button type="button" class="heard" data-heard aria-pressed="false" aria-label="<%= p.heard %> 들었어요"></button>
+      <h3 lang="ja"><mark class="hl-now"><%- talk(p.heard) %></mark></h3><p class="point-base"><%- talk(p.base) %></p><p><%- talk(p.why) %></p>
+      <% if (item) { %><button type="button" class="say example" lang="ja" data-say="<%= plain(item.detail.full) %>"><%- paint(item.detail.full) %></button><p class="ko-sound"><%= soundOf(item.detail.full) %></p><p class="pattern-ko"><%= item.detail.ko %></p><% } %>
+      <% if (t) { %><a class="small" href="/grammar/<%= t.slug %>"><%= t.no %>과에서 자세히</a><% } %></div><% } %></div>
+    <% } const rest = grammar.filter((g) => !song.points.some((p) => p.front === g.front)); if (rest.length) { %><div class="patterns"><% for (const i of rest) { const t = topicOfFront(i.front); %><div class="pattern"><button type="button" class="heard" data-heard aria-pressed="false" aria-label="<%= i.front %> 들었어요"></button><h3><span lang="ja"><%- talk(i.front) %></span> <small><%= i.meaning %></small></h3><p><%- talk(i.detail.explain) %></p>
+        <button type="button" class="say example" lang="ja" data-say="<%= plain(i.detail.full) %>"><%- paint(i.detail.full) %></button><p class="ko-sound"><%= soundOf(i.detail.full) %></p><p class="pattern-ko"><%= i.detail.ko %></p><% if (i.lines?.length) { %><p class="in-song"><b>이 노래에서</b> <% for (const n of i.lines.slice(0, 2)) { %><span lang="ja"><%= lines[n - 1].jp %></span><% } %></p><% } %><% if (t) { %><a class="small" href="/grammar/<%= t.slug %>"><%= t.no %>과에서 자세히</a><% } %></div><% } %></div><% } %>
+    <% if (text?.tones.length) { %><h3 class="mt-4">가사 속 부정과 과거</h3><%- include('../partials/hl-legend') %><ul class="tones"><% for (const t of text.tones) { %><li><b><%= t.name %></b><span lang="ja"><% for (const e of t.examples) { %><mark class="hl-<%= t.key %>"><%- ruby(e) %></mark> <% } %></span></li><% } %></ul><% } %>
+    <% if (song.tip) { %><p class="tip"><%- talk(song.tip) %></p><% } %></section>
+
+  <section id="lyrics"><h2>가사 전체 분석</h2>
+    <% if (error) { %><p class="alert alert-danger" role="alert"><%= error %></p><% } %>
+    <% if (has) { %><p>줄마다 읽는 법, 단어 뜻, 말끝을 나눠 놓았어요. 단어를 누르면 소리가 나와요. <strong>읽기는 사전으로 찾은 것</strong>이라 노래에서 다르게 부르는 말이 있을 수 있어요.</p>
+    <div class="chips mb-3"><button type="button" class="chip-button" data-hide="sound" aria-pressed="false">한글 발음 가리기</button><button type="button" class="chip-button" data-hide="mean" aria-pressed="false">뜻 가리기</button></div>
+    <ol class="lyric-lines" id="lyric-lines"><% for (const l of lines) { %><li class="<%= l.gap ? 'has-gap' : '' %>">
+      <div class="gloss"><% for (const c of l.chunks) { if (c.mark !== undefined) { if (c.mark.trim()) { %><span class="gloss-mark" lang="ja"><%= c.mark %></span><% } } else { %>
+        <button type="button" class="gloss-word" data-say="<%= c.say %>"><span class="gloss-jp <%= c.tone ? `hl-${c.tone}` : '' %>" lang="ja"><%- ruby(c.text) %></span><span class="gloss-sound ko-sound"><%= c.sound %></span>
+          <% if (c.word?.meaning) { %><span class="gloss-mean"><% if (c.word.front !== c.plain) { %><b lang="ja"><%= c.word.front %></b> <% } %><%= c.word.meaning %></span><% } %>
+          <% for (const t of c.tail) { if (t.ko) { %><span class="gloss-tail"><b lang="ja"><%= t.jp %></b> <%= t.ko %></span><% } } %></button><% } } %></div>
+      <% if (l.ko) { %><p class="lyric-ko"><%= l.ko %></p><% } %>
+      <% if (l.patterns.length) { %><p class="lyric-links"><% for (const p of l.patterns) { const t = topicOfFront(p); if (t) { %><a href="/grammar/<%= t.slug %>" lang="ja"><%= p %></a><% } } %></p><% } %></li><% } %></ol>
+    <details class="lyric-edit"><summary>가사나 해석 고치기</summary><%- include('../partials/lyrics-form', { action: lyricsUrl, value: draft ?? text.lyrics, label: '다시 분석하기' }) %></details>
+    <% } else { %><div class="lyric-empty"><p><strong>가사를 한 번 붙여 넣으면</strong> 전부 풀어 드려요. 한 줄씩 한글 발음, 단어 뜻, 말끝 문법이 나오고, 따라 부르기와 가사 퀴즈도 열려요. 가사는 저작권이 있어서 앱에 미리 넣어 두지 않았어요. 넣은 가사는 나에게만 보여요.</p>
+      <p><a class="btn btn-light" href="<%= findLyrics %>" target="_blank" rel="noopener">가사 찾기</a></p><%- include('../partials/lyrics-form', { action: lyricsUrl, value: draft ?? '', label: '가사 분석하기' }) %></div><% } %></section>
+
+  <section id="sing"><h2>따라 부르기</h2>
+    <ol class="sing-cards"><% [['한글 발음 보고', '일본어 가사 아래에 한글 발음이 있어요'], ['히라가나 보고', '한자 위에 히라가나만 있어요'], ['원래 가사로', '한자 그대로 읽으며 불러요']].forEach(([name, about], i) => { %><li class="<%= (text?.sung || 0) > i ? 'is-done' : '' %>"><b><%= i + 1 %></b><strong><%= name %></strong><small><%= about %></small></li><% }) %></ol>
+    <% if (has) { %><a class="btn btn-primary btn-lg" href="/songs/mine/<%= text.id %>/sing"><%= text.sung ? '이어서 부르기' : '따라 부르기' %></a><% } else { %><p>위에 가사를 넣으면 바로 부를 수 있어요.</p><% } %></section>
+
+  <section id="quiz"><h2>퀴즈와 게임</h2><div class="chips">
+    <% if (has) { %><a class="btn btn-primary" href="/quiz?mode=set&amp;source=mysong:<%= text.id %>">가사 퀴즈</a><% } %>
+    <% if (!own) { %><a class="btn <%= has ? 'btn-light' : 'btn-primary' %>" href="/quiz?mode=set&amp;source=<%= quiz %>">문형, 단어, 한자 퀴즈</a><% } %>
+    <% if (words.filter((w) => w.id).length + kanji.length >= 8) { for (const [g, name] of [['match', '짝 맞추기'], ['memory', '카드 뒤집기'], ['rain', '글자 비'], ['mole', '두더지 잡기'], ['speed', '스피드'], ['boss', '보스전']]) { %><a class="chip-button" href="/games/play/<%= g %>?deck=<%= quiz %>"><%= name %></a><% } } %></div></section>
+  <% if (own) { %><form method="post" action="/songs/mine/<%= song.id %>/delete"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-link p-0">이 노래 지우기</button></form><% } %>
+</article>
+<%- include('../partials/foot', { scripts: ['topic', 'song'] }) %>
