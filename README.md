@@ -1,38 +1,28 @@
 <img width="2300" alt="니혼고선 배너" src="nihongo-line/docs/banner.png" />
 
-# <img width="50" alt="노리" src="nihongo-iphone/fonts/icon-192.png" /> 니혼고선 にほんご線
+# <img width="50" alt="" src="nihongo-line/docs/icons/nori.svg" /> 니혼고선 にほんご線
 
 >
 니혼고선은 노선도를 따라 역을 하나씩 지나며 게임처럼 배우는 일본어 학습 웹 앱입니다. <br>
 목표 날짜를 정하면 매일 할 만큼을 나눠 주고, 가나부터 한자, 단어, 문법, 회화, JLPT까지 한곳에서 배우고 복습합니다. <br>
 
-## <img width="20" alt="" src="nihongo-line/public/img/pic/cherry-blossom.svg" /> Contributors
-
-| <img width="200" alt="서윤" src="https://github.com/csy0616.png" /> |
-| :---: |
-| **Full Stack** |
-| [**서윤**](https://github.com/csy0616) |
-| `맞춤 커리큘럼` <br/> `한자 도장, 획순 쓰기` <br/> `문법 코스, 단어장` <br/> `게임, 노래, 회화` <br/> `JLPT 준비, 복습` <br/> `아이폰판, 서버 배포` |
-
-<br>
-
-## <img width="20" alt="" src="nihongo-line/public/img/pic/high-speed-train.svg" /> 기능 소개
+## <img width="20" alt="" src="nihongo-line/docs/icons/high-speed-train.svg" /> 기능 소개
 
 | 기능 | 설명 | 주요 특징 |
 |---|---|---|
-| <img width="20" alt="" src="nihongo-line/public/img/pic/round-pushpin.svg" /> 맞춤 커리큘럼 | 코스와 목표 날짜를 고르면 오늘 할 만큼을 계산합니다. | - 종합, 기초, 한자, 문법, 단어, 게임 코스<br>- 하루 쉬면 남은 날에 다시 나누기<br>- 하루 걸음 수 직접 고르기 |
-| <img width="20" alt="" src="nihongo-line/public/img/pic/station.svg" /> 노선도 269역 | 역마다 글자, 단어, 한자, 문장 구간을 배우고 퀴즈로 통과합니다. | - 카드로 먼저 배우고 바로 풀기<br>- 초보자, 중간, 고급에 따라 한글 발음 표시<br>- 가입 없이 시작하는 손님 모드 |
-| <img width="20" alt="" src="nihongo-line/public/img/pic/writing-hand.svg" /> 한자 도장 | 상용한자 2,136자를 열 자씩 214단으로 나눠 익힙니다. | - 훈음, 훈독, 음독, 문장, 승급 시험<br>- 틀린 한자부터 다시 내는 스파르타 모드<br>- 시험에 잘 나올 만한 한자 560자 |
-| <img width="20" alt="" src="nihongo-line/public/img/pic/pencil.svg" /> 획순 따라 쓰기 | 획순을 보고, 따라 쓰고, 안 보고 쓰면서 훈음까지 외웁니다. | - 보기, 따라 쓰기, 안 보고 쓰기, 훈음 맞히기<br>- 획의 순서와 방향 확인 |
-| <img width="20" alt="" src="nihongo-line/public/img/pic/puzzle-piece.svg" /> 문법 코스 | 문형 457개를 46과로 나눠 한국어와 나란히 비교합니다. | - 현재, 부정, 과거, 과거부정 색칠<br>- 한눈에 보는 문법 표<br>- 활용 연습실, 꼭 알아야 할 문형 185개 |
-| <img width="20" alt="" src="nihongo-line/public/img/pic/books.svg" /> 단어와 단어장 | 단어 9,402개를 주제와 급수에 따라 외우고 바로 맞혀 봅니다. | - 급수별 묶음마다 20개씩<br>- 뜻이나 일본어 가리고 외우기<br>- 별표와 틀린 단어 모아 보기 |
-| <img width="20" alt="" src="nihongo-line/public/img/pic/video-game.svg" /> 게임 코스 | 34세계 272판을 별을 모으며 깹니다. | - 글자 비, 두더지 잡기, 짝 맞추기, 카드 뒤집기, 스피드, 보스전<br>- 끝말잇기와 문장 연결<br>- 게임에서 만난 것도 복습에 반영 |
-| <img width="20" alt="" src="nihongo-line/public/img/pic/musical-notes.svg" /> 노래로 외우기 | 노래 38곡에 나오는 단어, 한자, 문법을 익히고 따라 부릅니다. | - 직접 넣은 가사의 읽기, 발음, 문법 분석<br>- 한글 발음, 히라가나, 원래 가사 세 단계<br>- 가사는 싣지 않고 유튜브로 연결 |
-| <img width="20" alt="" src="nihongo-line/public/img/pic/speech-balloon.svg" /> 회화 | 상황극, 현지인 표현, 대답 연습으로 말문을 엽니다. | - 상황극 20편, 현지인 표현 193개<br>- 질문 39개에 네 단계로 대답하기<br>- 브라우저 음성으로 듣기 |
-| <img width="20" alt="" src="nihongo-line/public/img/pic/sports-medal.svg" /> JLPT 준비 | N5부터 N1까지 영역별로 연습하고 모의시험을 봅니다. | - 문자·어휘, 문법, 독해, 청해<br>- 시간을 재는 모의시험<br>- 영역별 어림 점수와 합격선 확인 |
-| <img width="20" alt="" src="nihongo-line/public/img/pic/hourglass-done.svg" /> 간격 반복 복습 | 잊을 때쯤 다시 풀 수 있게 복습 날짜를 정합니다. | - 맞히면 1, 2, 4, 7, 14, 30일로 늘어나는 간격<br>- 틀리면 10분 뒤에 다시<br>- 오답, 모르는 문제, 즐겨찾기를 모은 복습 노트 |
+| <img width="20" alt="" src="nihongo-line/docs/icons/round-pushpin.svg" /> 맞춤 커리큘럼 | 코스와 목표 날짜를 고르면 오늘 할 만큼을 계산합니다. | - 종합, 기초, 한자, 문법, 단어, 게임 코스<br>- 하루 쉬면 남은 날에 다시 나누기<br>- 하루 걸음 수 직접 고르기 |
+| <img width="20" alt="" src="nihongo-line/docs/icons/station.svg" /> 노선도 269역 | 역마다 글자, 단어, 한자, 문장 구간을 배우고 퀴즈로 통과합니다. | - 카드로 먼저 배우고 바로 풀기<br>- 초보자, 중간, 고급에 따라 한글 발음 표시<br>- 가입 없이 시작하는 손님 모드 |
+| <img width="20" alt="" src="nihongo-line/docs/icons/writing-hand.svg" /> 한자 도장 | 상용한자 2,136자를 열 자씩 214단으로 나눠 익힙니다. | - 훈음, 훈독, 음독, 문장, 승급 시험<br>- 틀린 한자부터 다시 내는 스파르타 모드<br>- 시험에 잘 나올 만한 한자 560자 |
+| <img width="20" alt="" src="nihongo-line/docs/icons/pencil.svg" /> 획순 따라 쓰기 | 획순을 보고, 따라 쓰고, 안 보고 쓰면서 훈음까지 외웁니다. | - 보기, 따라 쓰기, 안 보고 쓰기, 훈음 맞히기<br>- 획의 순서와 방향 확인 |
+| <img width="20" alt="" src="nihongo-line/docs/icons/puzzle-piece.svg" /> 문법 코스 | 문형 457개를 46과로 나눠 한국어와 나란히 비교합니다. | - 현재, 부정, 과거, 과거부정 색칠<br>- 한눈에 보는 문법 표<br>- 활용 연습실, 꼭 알아야 할 문형 185개 |
+| <img width="20" alt="" src="nihongo-line/docs/icons/books.svg" /> 단어와 단어장 | 단어 9,402개를 주제와 급수에 따라 외우고 바로 맞혀 봅니다. | - 급수별 묶음마다 20개씩<br>- 뜻이나 일본어 가리고 외우기<br>- 별표와 틀린 단어 모아 보기 |
+| <img width="20" alt="" src="nihongo-line/docs/icons/video-game.svg" /> 게임 코스 | 34세계 272판을 별을 모으며 깹니다. | - 글자 비, 두더지 잡기, 짝 맞추기, 카드 뒤집기, 스피드, 보스전<br>- 끝말잇기와 문장 연결<br>- 게임에서 만난 것도 복습에 반영 |
+| <img width="20" alt="" src="nihongo-line/docs/icons/musical-notes.svg" /> 노래로 외우기 | 노래 38곡에 나오는 단어, 한자, 문법을 익히고 따라 부릅니다. | - 직접 넣은 가사의 읽기, 발음, 문법 분석<br>- 한글 발음, 히라가나, 원래 가사 세 단계<br>- 가사는 싣지 않고 유튜브로 연결 |
+| <img width="20" alt="" src="nihongo-line/docs/icons/speech-balloon.svg" /> 회화 | 상황극, 현지인 표현, 대답 연습으로 말문을 엽니다. | - 상황극 20편, 현지인 표현 193개<br>- 질문 39개에 네 단계로 대답하기<br>- 브라우저 음성으로 듣기 |
+| <img width="20" alt="" src="nihongo-line/docs/icons/sports-medal.svg" /> JLPT 준비 | N5부터 N1까지 영역별로 연습하고 모의시험을 봅니다. | - 문자·어휘, 문법, 독해, 청해<br>- 시간을 재는 모의시험<br>- 영역별 어림 점수와 합격선 확인 |
+| <img width="20" alt="" src="nihongo-line/docs/icons/hourglass-done.svg" /> 간격 반복 복습 | 잊을 때쯤 다시 풀 수 있게 복습 날짜를 정합니다. | - 맞히면 1, 2, 4, 7, 14, 30일로 늘어나는 간격<br>- 틀리면 10분 뒤에 다시<br>- 오답, 모르는 문제, 즐겨찾기를 모은 복습 노트 |
 
-## <img width="20" alt="" src="nihongo-line/public/img/pic/light-bulb.svg" /> 핵심 가치
+## <img width="20" alt="" src="nihongo-line/docs/icons/light-bulb.svg" /> 핵심 가치
 
 니혼고선은 배우기, 풀기, 복습하기를 하나의 노선으로 연결합니다.  
 시작은 더 쉽게, 연습은 더 재미있게, 기억은 더 오래 남도록 설계했습니다.
@@ -62,7 +52,7 @@
 | <img width="400" alt="게임 화면" src="nihongo-line/docs/game.png" /> | <img width="400" alt="노래 화면" src="nihongo-line/docs/song.png" /> |
 
 
-## <img width="20" alt="" src="nihongo-line/public/img/pic/toolbox.svg" /> 기술 스택
+## <img width="20" alt="" src="nihongo-line/docs/icons/toolbox.svg" /> 기술 스택
 
 | 분류 | 기술 | 역할 |
 |:---:|:---:|---|
@@ -80,7 +70,7 @@
 
 <br>
 
-## <img width="20" alt="" src="nihongo-line/public/img/pic/railway-track.svg" /> Architecture
+## <img width="20" alt="" src="nihongo-line/docs/icons/railway-track.svg" /> Architecture
 
 ```mermaid
 flowchart LR
@@ -110,7 +100,7 @@ flowchart LR
 
 <br>
 
-## <img width="20" alt="" src="nihongo-line/public/img/pic/package.svg" /> 프로젝트 구조
+## <img width="20" alt="" src="nihongo-line/docs/icons/package.svg" /> 프로젝트 구조
 
 ```text
 📦 nihongo-line
@@ -192,7 +182,7 @@ flowchart LR
 │   │   ├── 🧩 build-study.js
 │   │   └── 🧩 build-jlpt.js
 │   ├── 📂 deploy                             # 서버 설치 스크립트, Nginx, systemd 설정
-│   ├── 📂 docs                               # 배포 안내, 화면 캡처
+│   ├── 📂 docs                               # 배포 안내, 화면 캡처, README 아이콘
 │   ├── 🧪 test
 │   │   ├── 🧩 unit.test.js                   # 단위 테스트
 │   │   └── 🧩 api.test.js                    # API 통합 테스트
@@ -208,7 +198,7 @@ flowchart LR
     └── 📝 package.json
 ```
 
-## <img width="20" alt="" src="nihongo-line/public/img/pic/rocket.svg" /> 실행 방법
+## <img width="20" alt="" src="nihongo-line/docs/icons/rocket.svg" /> 실행 방법
 
 Node.js 20.12 이상과 MySQL 8이 필요합니다. 데이터베이스와 `.env` 준비는 [nihongo-line/README.md](nihongo-line/README.md)를 따라 주세요.
 
@@ -221,7 +211,7 @@ npm start          # http://localhost:3000
 
 서버에 올리는 방법은 [DEPLOY.md](nihongo-line/docs/DEPLOY.md), 아이폰판 만들기는 [nihongo-iphone/README.md](nihongo-iphone/README.md)에 있습니다.
 
-## <img width="20" alt="" src="nihongo-line/public/img/pic/handshake.svg" /> Convention
+## <img width="20" alt="" src="nihongo-line/docs/icons/handshake.svg" /> Convention
 
 ### Branch
 
