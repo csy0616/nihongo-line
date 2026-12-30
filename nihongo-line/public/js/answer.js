@@ -8,7 +8,7 @@
   const MAX_TURNS = 24;
   const queue = questions.map((q) => ({ q, at: q.stage }));
   const reached = new Map(questions.map((q) => [q.id, q.stage]));
-  let turns = 0; let xp = 0; let sure = 0; let timer = null; let heardStop = null;
+  let current = null; let turns = 0; let xp = 0; let sure = 0; let timer = null; let heardStop = null;
 
   const joined = (parts) => parts.map((p) => p.jp).join('');
   const partBlocks = (parts, { hide = false } = {}) => el('ol', { class: 'parts' }, ...parts.map((p, i) => el('li', { class: `part-${i + 1}` },
@@ -25,6 +25,7 @@
     const { q, at } = queue.shift();
     count.textContent = `${turns}번째`;
     const parts = q.answers[Math.floor(Math.random() * q.answers.length)];
+    current = parts;
     stage.replaceChildren(steps(at), ask(q), ...[choose, order, readAloud, fromMemory][at - 1](q, parts, at));
     App.say(q.jp);
   }
@@ -41,7 +42,7 @@
     const go = el('button', { type: 'button', class: 'btn btn-primary btn-lg', onclick: next }, '다음 질문');
     stage.append(el('div', { class: `feedback ${ok ? '' : 'is-wrong'}`, role: 'status' }, App.nori(ok ? 'wow' : 'sad'), el('div', {},
       el('p', { class: 'feedback-title' }, ok ? (r.sure ? '이 질문은 이제 자신 있어요!' : `좋아요! 다음엔 "${stages[r.stage - 1]?.name}"로 나와요`) : '괜찮아요, 한 단계 쉽게 다시 나와요'),
-      extra ? el('p', { ruby: extra }) : null, el('p', {}, q.tip), problem ? el('p', { role: 'alert' }, `기록하지 못했어요. ${problem}`) : null), go));
+      extra ? el('p', { ruby: extra }) : null, el('p', {}, q.tip), el('div', { class: 'speak-tools' }, el('button', { type: 'button', class: 'btn btn-light', 'data-say': joined(current) }, '대답 다시 듣기')), problem ? el('p', { role: 'alert' }, `기록하지 못했어요. ${problem}`) : null), go));
     go.focus(); go.scrollIntoView({ block: 'nearest' });
   }
 

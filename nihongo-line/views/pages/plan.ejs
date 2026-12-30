@@ -26,6 +26,12 @@
       <div class="date-row"><input class="form-control form-control-lg" type="date" id="target" name="targetDate" min="<%= today %>" required value="<%= plan && plan.target_date >= today ? plan.target_date : preset[4].date %>">
         <div class="chips"><% for (const p of preset) { %><button type="button" class="chip-button" data-date="<%= p.date %>"><%= p.n === 365 ? '1년' : `${p.n}일` %></button><% } %></div></div>
     </fieldset>
+    <fieldset><legend>메인에 하루 몇 걸음을 보여 줄까요?</legend>
+      <p class="small mt-2 mb-0">적게 하고 싶으면 1~2개를 고르세요. 자동은 목표에 맞춰 최대 4개예요.</p>
+      <div class="chips">
+        <% [['', '자동'], ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => [String(n), `${n}개`])].forEach(([v, t]) => { %><label class="chip"><input type="radio" name="tasksPerDay" value="<%= v %>" <%= String(plan?.tasks_per_day ?? '') === v ? 'checked' : '' %>><span><%= t %></span></label><% }) %>
+      </div>
+    </fieldset>
     <div class="plan-preview" id="preview" aria-live="polite"></div>
     <button class="btn btn-primary btn-lg w-100"><%= plan ? '이대로 바꾸기' : '이 계획으로 출발' %></button>
   </form>

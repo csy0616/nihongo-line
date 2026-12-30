@@ -41,6 +41,13 @@ async function upgrade(conn) {
   return true;
 }
 
+/** 메인에 보여 줄 걸음 수를 고르는 칸을 더한다. 비워 두면 목표에 맞춘 자동 값이다. */
+async function addTasksPerDay(conn) {
+  const [rows] = await conn.query(`SELECT 1 FROM information_schema.columns
+    WHERE table_schema = DATABASE() AND table_name = 'plans' AND column_name = 'tasks_per_day'`);
+  if (!rows.length) await conn.query('ALTER TABLE plans ADD COLUMN tasks_per_day TINYINT UNSIGNED NULL AFTER target_date');
+}
+
 /** 한자 구간의 나눔이 바뀌었으므로, 여덟 자를 모두 맞힌 적이 있는 구간만 통과로 다시 적는다. */
 async function moveKanjiClears(conn) {
   await conn.query('DELETE FROM segment_clears WHERE segment = "kanji"');
@@ -57,6 +64,7 @@ async function moveKanjiClears(conn) {
   const upgraded = await upgrade(conn);
   await upgradeToV3(conn);
   await upgradeSongs(conn);
+  await addTasksPerDay(conn);
   await conn.query(fs.readFileSync(path.join(__dirname, '../db/schema.sql'), 'utf8'));
   console.log(upgraded ? '이전 버전의 표를 새 버전에 맞게 바꿨습니다.' : '표를 만들었습니다.');
   await require('./seed').seedCore();

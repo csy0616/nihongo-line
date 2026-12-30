@@ -122,6 +122,7 @@ CREATE TABLE IF NOT EXISTS plans (
   grade_to    TINYINT UNSIGNED NOT NULL,
   start_date  DATE NOT NULL,
   target_date DATE NOT NULL,
+  tasks_per_day TINYINT UNSIGNED NULL COMMENT '메인에 보여 줄 걸음 수, 비우면 자동',
   CONSTRAINT fk_plan_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

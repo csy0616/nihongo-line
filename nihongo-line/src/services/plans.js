@@ -122,7 +122,7 @@ function pace(steps, targetDate, today = koreaDate()) {
 }
 
 async function find(userId) {
-  const [[row]] = await pool.query('SELECT course, grade_to, start_date, target_date FROM plans WHERE user_id = ?', [userId]);
+  const [[row]] = await pool.query('SELECT course, grade_to, start_date, target_date, tasks_per_day FROM plans WHERE user_id = ?', [userId]);
   return row || null;
 }
 
@@ -133,7 +133,8 @@ async function dashboard(user) {
   const steps = await withProgress(user, course, plan ? goalOf(plan.grade_to) : DEFAULT_GRADE);
   const next = steps.filter((s) => !s.clearedAt);
   const p = plan && pace(steps, plan.target_date);
-  const count = p ? Math.max(1, Math.min(p.goal - p.doneToday, 4)) : 3;
+  // 사용자가 고른 개수가 있으면 그대로, 없으면 목표에 맞춘 자동 값(최대 4개)
+  const count = plan?.tasks_per_day || (p ? Math.max(1, Math.min(p.goal - p.doneToday, 4)) : 3);
   return {
     plan, course: { key: course, ...COURSES[course] }, pace: p, total: steps.length, done: steps.length - next.length,
     percent: Math.floor(((steps.length - next.length) / steps.length) * 100), tasks: next.slice(0, count), next: next[0] || null, goalName: COURSES[course].grades ? levelName(plan ? levelOfGrade(plan.grade_to) : 1) : '',
@@ -153,7 +154,16 @@ async function options(user) {
   return out;
 }
 
-async function save(user, { course, gradeTo, targetDate }) {
+/** 메인에 보여 줄 걸음 수. 빈 값이나 auto면 자동(null), 아니면 1~8 */
+const TASK_CHOICES = [1, 2, 3, 4, 5, 6, 7, 8];
+function tasksOf(value) {
+  if (value === undefined || value === null || value === '' || value === 'auto') return null;
+  const n = Number(value);
+  if (!TASK_CHOICES.includes(n)) throw new HttpError(400, '하루에 보여 줄 걸음 수를 다시 골라 주세요.');
+  return n;
+}
+
+async function save(user, { course, gradeTo, targetDate, tasksPerDay }) {
   const grade = Number(gradeTo) || DEFAULT_GRADE;
   const today = koreaDate();
   if (!Object.hasOwn(COURSES, String(course))) throw new HttpError(400, '코스를 골라 주세요.');
@@ -162,11 +172,12 @@ async function save(user, { course, gradeTo, targetDate }) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date)) || addDays(date, 0) !== date) throw new HttpError(400, '목표 날짜를 입력해 주세요.');
   if (date < today) throw new HttpError(400, '목표 날짜는 오늘이나 그 뒤로 정해 주세요.');
   if (daysBetween(today, date) > MAX_DAYS) throw new HttpError(400, '목표 날짜는 3년 안으로 정해 주세요.');
+  const tasks = tasksOf(tasksPerDay);
   await pool.query(
-    `INSERT INTO plans (user_id, course, grade_to, start_date, target_date) VALUES (?, ?, ?, ?, ?)
+    `INSERT INTO plans (user_id, course, grade_to, start_date, target_date, tasks_per_day) VALUES (?, ?, ?, ?, ?, ?)
      ON DUPLICATE KEY UPDATE start_date = IF(course = VALUES(course), start_date, VALUES(start_date)),
-       course = VALUES(course), grade_to = VALUES(grade_to), target_date = VALUES(target_date)`,
-    [user.id, course, COURSES[course].grades ? grade : DEFAULT_GRADE, today, date]);
+       course = VALUES(course), grade_to = VALUES(grade_to), target_date = VALUES(target_date), tasks_per_day = VALUES(tasks_per_day)`,
+    [user.id, course, COURSES[course].grades ? grade : DEFAULT_GRADE, today, date, tasks]);
 }
 
 module.exports = { COURSES, GOALS, DEFAULT_GRADE, goalOf, HEAVY_MINUTES, EASY_MINUTES, stepsOf, withProgress, pace, find, dashboard, options, save };

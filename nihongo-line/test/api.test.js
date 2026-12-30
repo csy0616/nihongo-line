@@ -251,6 +251,18 @@ test('목표 날짜: 잘못된 값은 거절하고, 정한 코스와 할 일이 
   assert.deepEqual([plan.course, plan.target_date], ['game', day(9)]);
 });
 
+test('메인에 보여 줄 걸음 수는 고를 수 있고, 자동이나 범위 밖 값은 정해진 대로 처리한다', async () => {
+  const c = await guest();
+  const day = (n) => new Date(Date.now() + 9 * 36e5 + n * 864e5).toISOString().slice(0, 10);
+  assert.equal((await c.form('/plan', { course: 'all', gradeTo: 1, targetDate: day(30), start: 0, tasksPerDay: '2' })).status, 302);
+  const [[two]] = await pool.query('SELECT tasks_per_day FROM plans WHERE user_id = ?', [c.id]);
+  assert.equal(two.tasks_per_day, 2);
+  assert.equal((await c.form('/plan', { course: 'all', gradeTo: 1, targetDate: day(30), start: 0, tasksPerDay: '' })).status, 302);
+  const [[auto]] = await pool.query('SELECT tasks_per_day FROM plans WHERE user_id = ?', [c.id]);
+  assert.equal(auto.tasks_per_day, null);
+  assert.equal((await c.form('/plan', { course: 'all', gradeTo: 1, targetDate: day(30), start: 0, tasksPerDay: '20' })).status, 400);
+});
+
 test('게임 코스: 앞 판을 깨야 다음 판이 열리고, 이상한 결과는 거절한다', async () => {
   const c = await guest();
   const [cards] = await pool.query('SELECT id FROM items WHERE type = "kana" LIMIT 12');
