@@ -1,0 +1,4 @@
+<!doctype html><html lang="ko"><head><title><%= title %> | 니혼고선</title></head>
+<body class="<%= locals.focus ? 'is-focus' : '' %>">
+<% if (!locals.focus) { %><%- include('nav') %><% } %>
+<main class="container-lg <%= locals.focus ? 'focus-main' : 'page' %>">
