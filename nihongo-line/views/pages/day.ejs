@@ -1,0 +1,22 @@
+<%- include('../partials/head') %>
+<div class="day-top"><%- include('../partials/scene', { region: region.slug }) %><%- include('../partials/sign', { station, prev, next }) %></div>
+<section class="segments" aria-label="이 역의 구간">
+  <% for (const s of station.segments) { const list = items[s.name]; const long = s.name === 'sentence'; %>
+  <article class="segment line-<%= s.line %>">
+    <span class="line-mark" lang="ja" aria-hidden="true"><%= { kana: 'あ', word: '語', kanji: '漢', sentence: '文' }[s.name] %></span>
+    <div class="segment-body">
+      <h2><%= s.label %> <small><%= list.length %>개<%= s.known ? ', 이미 아는 글자라 건너뛰어도 돼요' : '' %></small></h2>
+      <p lang="<%= long ? 'ko' : 'ja' %>"><%= list.slice(0, long ? 2 : 8).map((i) => i.front).join(long ? ', ' : '　') %></p>
+      <% if (s.name === 'kanji' || s.name === 'kana') { %><p class="segment-extra"><a href="/write/day/<%= station.day %><%= s.name === 'kana' ? '?type=kana' : '' %>">획순 따라 쓰기</a><% if (s.name === 'kanji') { %><a href="/chant/<%= station.day %>">리듬으로 외우기</a><% } %></p><% } %>
+      <% if (s.name === 'word') { %><p class="segment-extra"><a href="/wordbook?type=word&amp;group=day-<%= station.day %>">단어장에서 바로 맞히기</a></p><% } %>
+    </div>
+    <div class="segment-actions">
+      <% if (s.cleared) { %><span class="seal" aria-label="통과함">통과</span><% } %>
+      <a class="btn <%= s.learned || s.cleared || s.known ? 'btn-light' : 'btn-primary' %>" href="/learn/<%= station.day %>/<%= s.name %>">배우기</a>
+      <a class="btn <%= s.learned || s.cleared || s.known ? 'btn-primary' : 'btn-light' %>" href="/quiz?mode=lesson&amp;day=<%= station.day %>&amp;segment=<%= s.name %>">퀴즈</a>
+    </div>
+  </article>
+  <% } %>
+</section>
+<% if (station.cleared) { %><p class="day-done">이 역을 통과해서 <a href="/stamps">스탬프북</a>에 도장이 찍혔어요.<% if (next) { %> <a class="btn btn-primary" href="/day/<%= next.day %>">다음 역으로</a><% } %></p><% } %>
+<%- include('../partials/foot') %>

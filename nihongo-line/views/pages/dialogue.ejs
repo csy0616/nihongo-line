@@ -1,0 +1,11 @@
+<%- include('../partials/head', { focus: true }) %>
+<div class="focus-head">
+  <a class="btn-close" href="/talk" aria-label="회화 목록으로"></a>
+  <h1 class="focus-title"><%= dialogue.title %></h1>
+  <span class="ms-auto place" lang="ja"><%- ruby(dialogue.place) %></span>
+</div>
+<p class="text-body-secondary"><%= dialogue.intro %></p>
+<div id="log" class="talk-log" aria-live="polite"></div>
+<div id="choices" class="talk-choices"></div>
+<script type="application/json" id="data"><%- json(dialogue) %></script>
+<%- include('../partials/foot', { scripts: ['dialogue'] }) %>

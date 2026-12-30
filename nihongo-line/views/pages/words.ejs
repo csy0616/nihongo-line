@@ -1,0 +1,14 @@
+<%- include('../partials/head') %>
+<h1 class="page-title">급수별 단어</h1>
+<p class="lead-text">자주 쓰는 단어부터 스무 개씩 묶었어요. 카드로 한 번 보고 퀴즈를 풀면 묶음 하나가 끝나요.</p>
+<nav class="level-tabs" aria-label="급수">
+  <% for (const l of levels) { %><a href="/words?level=<%= l.level %>" class="level-<%= l.level %>" <%- l.level === current.level ? 'aria-current="page"' : '' %>><strong><%= l.name %></strong><small><%= l.words.toLocaleString() %>개</small><i style="width:<%= Math.round((l.done / l.packs) * 100) %>%"></i></a><% } %>
+</nav>
+<p class="small"><%= current.level ? 'JLPT는 공식 단어 목록을 내지 않아서 급수는 널리 쓰이는 분류를 따른 어림이에요.' : '급수 목록에는 없지만 생활에서 자주 만나는 단어예요.' %> <a href="/wordbook?type=word&amp;group=level-<%= current.level %>">단어장에서 한꺼번에 보기</a></p>
+<ol class="packs">
+  <% for (const p of packs) { %>
+  <li class="pack <%= p.cleared ? 'is-cleared' : '' %>"><div><strong><%= p.no %>묶음</strong><p lang="ja"><%= p.words.slice(0, 6).map((w) => w.front).join('　') %></p></div>
+    <% if (p.cleared) { %><span class="seal">통과</span><% } %><a class="btn <%= p.learned || p.cleared ? 'btn-light' : 'btn-primary' %> btn-sm" href="/words/<%= p.slug %>" aria-label="<%= p.no %>묶음 배우기">배우기</a><a class="btn <%= p.learned || p.cleared ? 'btn-primary' : 'btn-light' %> btn-sm" href="/quiz?mode=set&amp;source=pack:<%= p.slug %>" aria-label="<%= p.no %>묶음 퀴즈">퀴즈</a></li>
+  <% } %>
+</ol>
+<%- include('../partials/foot') %>

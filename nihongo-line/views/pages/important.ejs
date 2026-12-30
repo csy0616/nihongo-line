@@ -1,0 +1,14 @@
+<%- include('../partials/head') %>
+<a class="back-link" href="/grammar">문법 코스 전체</a>
+<h1 class="page-title">꼭 알아야 할 문법</h1>
+<p class="lead-text">시험과 회화에 두루 나오는 문형만 골랐어요. 예문을 누르면 소리가 나와요.</p>
+<%- include('../partials/beginner') %>
+<nav class="chips mb-4" aria-label="급수"><% for (const g of groups) { %><a class="chip-button" href="#n<%= g.level %>"><%= levelName(g.level) %> <%= g.items.length %>개</a><% } %><a class="chip-button" href="/wordbook?type=grammar&amp;group=star">가리고 외우기</a></nav>
+<% for (const g of groups) { %>
+<section class="level-block" id="n<%= g.level %>"><h2><span class="level-tag level-<%= g.level %>"><%= levelName(g.level) %></span></h2>
+  <div class="must-list"><% for (const i of g.items) { const t = topicOfFront(i.front); %>
+    <div><h3><span lang="ja"><%- /[가-힣]/.test(i.detail.label || i.front) ? talk(i.detail.label || i.front) : ruby(i.detail.label || i.front) %></span> <% const p = study(i); if (p.sound) { %><span class="ko-sound"><%= p.sound %></span><% } %> <small><%- talk(i.meaning) %></small></h3>
+      <div><button type="button" class="say" lang="ja" data-say="<%= i.detail.full.replace(/\{([^/{}]+)\/[^{}]+\}/g, '$1') %>"><%- ruby(p.example.mark) %></button><p class="ko-sound"><%= p.example.sound %></p><p><%= i.detail.ko %></p></div>
+      <% if (t) { %><a class="small" href="/grammar/<%= t.slug %>"><%= t.no %>과에서 자세히</a><% } %></div><% } %></div></section>
+<% } %>
+<%- include('../partials/foot') %>

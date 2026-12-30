@@ -1,0 +1,26 @@
+<%- include('../partials/head') %>
+<h1 class="page-title">노래로 외우기</h1>
+<p class="lead-text">노래에 나오는 문형과 한자를 먼저 익힌 다음 들어 보세요. 아는 말이 귀에 걸리는 순간 외워져요.</p>
+<ol class="how-steps"><li><strong>핵심 보기</strong><small>한자, 단어, 문법</small></li><li><strong>가사 분석</strong><small>붙여 넣으면 줄마다 풀이</small></li><li><strong>퀴즈와 게임</strong><small>가사로 바로 확인</small></li><li><strong>따라 부르기</strong><small>한글, 히라가나, 원래 가사</small></li></ol>
+<nav class="chips mb-4" aria-label="가수"><% artists.forEach((g, i) => { %><a class="chip-button is-small" href="#artist-<%= i %>" lang="ja"><%= g.artist %> <%= g.songs.length > 1 ? g.songs.length : '' %></a><% }) %></nav>
+<% artists.forEach((g, i) => { %><section class="artist" id="artist-<%= i %>"><h2 lang="ja"><%= g.artist %></h2>
+<div class="song-list">
+  <% for (const s of g.songs) { %>
+  <a class="song level-<%= s.level %>" href="/songs/<%= s.slug %>"><span class="disc" aria-hidden="true"><i lang="ja"><%= [...s.title][0] %></i></span>
+    <span class="song-text"><strong lang="ja"><%= s.title %></strong><small><%= s.intro %></small></span>
+    <span class="song-side"><span><%= ['쉬움', '보통', '빠름'][s.level - 1] %></span><% if (s.sung !== null) { %><small>따라 부르기 <%= s.sung %>/3</small><% } %><% if (s.cleared) { %><span class="seal">통과</span><% } %></span></a>
+  <% } %>
+</div></section><% }) %>
+<section class="my-songs" id="mine"><h2>내가 좋아하는 노래 넣기</h2>
+  <p>목록에 없는 노래도 유튜브 주소와 가사를 넣으면 똑같이 풀어 드려요. 넣은 가사는 나에게만 보여요. 처음이면 <button type="button" class="btn btn-link p-0 align-baseline" id="sample">연습용 가사로 해 보기</button>를 눌러 보세요.</p>
+  <% if (mine.length) { %><div class="chips mb-3"><% for (const s of mine) { %><a class="chip-button" href="/songs/mine/<%= s.id %>" lang="ja"><%= s.title %></a><% } %></div><% } %>
+  <% if (error) { %><p class="alert alert-danger" role="alert"><%= error %></p><% } %>
+  <form method="post" action="/songs#mine" class="song-form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div><label class="form-label" for="title">노래 제목</label><input class="form-control" id="title" name="title" maxlength="80" required value="<%= values.title || '' %>"></div>
+    <div><label class="form-label" for="artist">가수</label><input class="form-control" id="artist" name="artist" maxlength="80" value="<%= values.artist || '' %>"></div>
+    <div class="wide"><label class="form-label" for="url">유튜브 주소</label><input class="form-control" id="url" name="url" type="url" placeholder="https://youtu.be/..." value="<%= values.url || '' %>"></div>
+    <div class="wide"><label class="form-label" for="lyrics">가사</label><textarea class="form-control" id="lyrics" name="lyrics" rows="5" maxlength="5000" lang="ja"><%= values.lyrics || '' %></textarea></div>
+    <button class="btn btn-primary btn-lg">배울 것 찾기</button>
+  </form></section>
+<%- include('../partials/foot', { scripts: ['songs'] }) %>

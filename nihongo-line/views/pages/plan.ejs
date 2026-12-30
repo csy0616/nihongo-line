@@ -1,0 +1,40 @@
+<%- include('../partials/head') %>
+<div class="plan-page">
+  <div class="plan-top"><%- include('../partials/nori') %><div><h1>언제까지, 어디까지 갈까요?</h1><p>날짜를 정하면 매일 할 만큼을 나눠 드려요. 하루 쉬어도 남은 날에 다시 나누니까 걱정하지 마세요.</p></div></div>
+  <form method="post" action="/plan" id="plan-form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <fieldset><legend>코스</legend>
+      <div class="course-list">
+        <% for (const [key, c] of Object.entries(courses)) { %>
+        <label class="course"><input type="radio" name="course" value="<%= key %>" <%= (plan?.course || 'all') === key ? 'checked' : '' %>><span><img src="/img/pic/<%= c.icon %>.svg" alt=""><strong><%= c.name %></strong><small><%= c.intro %></small></span></label>
+        <% } %>
+      </div>
+    </fieldset>
+    <fieldset id="grade-field"><legend>어느 급수까지?</legend>
+      <div class="chips">
+        <% for (const g of goals) { %><label class="chip"><input type="radio" name="gradeTo" value="<%= g.grade %>" <%= gradeTo === g.grade ? 'checked' : '' %>><span><%= g.name %> <small>한자 <%= facts.kanjiTo[g.level] %>자</small></span></label><% } %>
+      </div>
+      <p class="small mt-2 mb-0">급수에 맞는 단어, 문법, 한자를 함께 담아요. 급수는 어림이에요.</p>
+    </fieldset>
+    <fieldset><legend>지금 읽을 수 있는 글자</legend>
+      <div class="chips">
+        <% [['first', '아직 없어요'], ['hiragana', '히라가나'], ['kana', '가타카나까지']].forEach(([v, t], i) => { %><label class="chip"><input type="radio" name="start" value="<%= v %>" <%= me.kana_level === i ? 'checked' : '' %>><span><%= t %></span></label><% }) %>
+      </div>
+    </fieldset>
+    <fieldset><legend>한글 발음은 얼마나 볼까요?</legend><%- include('../partials/level') %></fieldset>
+    <fieldset><legend><label for="target">목표 날짜</label></legend>
+      <div class="date-row"><input class="form-control form-control-lg" type="date" id="target" name="targetDate" min="<%= today %>" required value="<%= plan && plan.target_date >= today ? plan.target_date : preset[4].date %>">
+        <div class="chips"><% for (const p of preset) { %><button type="button" class="chip-button" data-date="<%= p.date %>"><%= p.n === 365 ? '1년' : `${p.n}일` %></button><% } %></div></div>
+    </fieldset>
+    <fieldset><legend>메인에 하루 몇 걸음을 보여 줄까요?</legend>
+      <p class="small mt-2 mb-0">적게 하고 싶으면 1~2개를 고르세요. 자동은 목표에 맞춰 최대 4개예요.</p>
+      <div class="chips">
+        <% [['', '자동'], ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => [String(n), `${n}개`])].forEach(([v, t]) => { %><label class="chip"><input type="radio" name="tasksPerDay" value="<%= v %>" <%= String(plan?.tasks_per_day ?? '') === v ? 'checked' : '' %>><span><%= t %></span></label><% }) %>
+      </div>
+    </fieldset>
+    <div class="plan-preview" id="preview" aria-live="polite"></div>
+    <button class="btn btn-primary btn-lg w-100"><%= plan ? '이대로 바꾸기' : '이 계획으로 출발' %></button>
+  </form>
+</div>
+<script type="application/json" id="data"><%- json(data) %></script>
+<%- include('../partials/foot', { scripts: ['plan'] }) %>

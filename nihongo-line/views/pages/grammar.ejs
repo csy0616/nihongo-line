@@ -1,0 +1,18 @@
+<%- include('../partials/head') %>
+<h1 class="page-title">문법 코스</h1>
+<p class="lead-text">N5부터 N1까지 문형 <%= facts.patterns %>개를 과별로 모았어요. 지금까지 <%= topics.filter((t) => t.cleared).length %>/<%= topics.length %>과를 마쳤어요. 급수는 어림이에요.</p>
+<%- include('../partials/beginner') %>
+<div class="banner-pair">
+  <a class="lab-banner is-easy" href="/grammar/easy"><img src="/img/pic/light-bulb.svg" alt=""><span><strong>한눈에 보는 문법</strong><small>처음이면 여기부터. 현재, 부정, 과거, 과거부정을 형광펜 색으로 나눴어요.</small></span></a>
+  <a class="lab-banner" href="/grammar/important"><img src="/img/pic/bookmark.svg" alt=""><span><strong>꼭 알아야 할 문법</strong><small><span class="must">중요</span> 표시가 붙은 문형만 급수별로 모아 봐요. 시간이 없으면 여기부터 보세요.</small></span></a>
+  <a class="lab-banner" href="/conjugate"><img src="/img/pic/magic-wand.svg" alt=""><span><strong>활용 연습실</strong><small><%- talk('동사를 고르면 て형, ない형, 가능형까지 어떻게 변하는지 보여 줘요.') %></small></span></a>
+</div>
+<% for (const l of LEVELS) { const list = topics.filter((t) => t.level === l); const n = list.filter((t) => t.cleared).length; %>
+<section class="level-block" aria-labelledby="g<%= l %>"><h2 id="g<%= l %>"><span class="level-tag level-<%= l %>"><%= levelName(l) %></span> <small><%= n %>/<%= list.length %>과</small></h2>
+<ol class="topics">
+  <% for (const t of list) { %>
+  <li><a class="topic <%= t.cleared ? 'is-cleared' : '' %>" href="/grammar/<%= t.slug %>"><img src="/img/pic/<%= t.icon %>.svg" alt=""><span><strong><%= t.no %>과 <%- talk(t.title) %></strong><small><%- talk(t.intro) %> <b>문형 <%= t.fronts.length %>개, 중요 <%= t.stars %>개</b></small></span><% if (t.cleared) { %><span class="seal">통과</span><% } %></a></li>
+  <% } %>
+</ol></section>
+<% } %>
+<%- include('../partials/foot') %>
