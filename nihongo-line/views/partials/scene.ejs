@@ -1,0 +1,16 @@
+<%# 학년마다 다른 풍경. region: spring, sea, autumn, snow, festival, space, onsen, city, sky %>
+<% const props = {
+  spring: [['mount-fuji', 47, 36, 92], ['cherry-blossom', 32, 58, 34], ['shinto-shrine', 62, 48, 66], ['cherry-blossom', 74, 58, 52], ['cherry-blossom', 90, 34, 34]],
+  sea: [['sun-with-face', 82, 8, 58], ['desert-island', 66, 40, 74], ['sailboat', 30, 46, 50], ['spouting-whale', 47, 52, 54], ['palm-tree', 90, 40, 74]],
+  autumn: [['mountain', 46, 32, 92], ['maple-leaf', 30, 22, 34], ['fox', 62, 56, 44], ['chestnut', 74, 64, 32], ['maple-leaf', 88, 26, 46]],
+  snow: [['snow-capped-mountain', 46, 32, 92], ['snowflake', 34, 18, 28], ['hot-springs', 62, 50, 50], ['snowman', 78, 44, 62], ['evergreen-tree', 91, 38, 66]],
+  festival: [['full-moon', 48, 12, 48], ['red-paper-lantern', 34, 16, 42], ['japanese-castle', 64, 34, 80], ['sparkles', 82, 8, 46], ['red-paper-lantern', 93, 28, 42]],
+  space: [['ringed-planet', 44, 10, 70], ['star', 34, 18, 26], ['full-moon', 66, 8, 54], ['rocket', 84, 30, 60], ['star', 56, 34, 22]],
+  onsen: [['mountain', 46, 30, 88], ['shinto-shrine', 30, 46, 48], ['hot-springs', 64, 50, 62], ['red-paper-lantern', 80, 16, 40], ['evergreen-tree', 92, 38, 66]],
+  city: [['crescent-moon', 36, 10, 40], ['tokyo-tower', 50, 24, 92], ['cityscape', 68, 42, 74], ['sparkles', 82, 10, 34], ['office-building', 92, 40, 70]],
+  sky: [['rainbow', 46, 14, 84], ['cloud', 32, 44, 52], ['japanese-castle', 66, 30, 84], ['cloud', 82, 50, 62], ['sun', 92, 8, 48]],
+}[region]; %>
+<div class="scene scene-<%= region %>" aria-hidden="true">
+  <% for (const [name, x, y, size] of props) { %><img src="/img/pic/<%= name %>.svg" alt="" style="left:<%= x %>%;top:<%= y %>%;width:<%= size %>px"><% } %>
+  <svg class="hills" viewBox="0 0 1200 160" preserveAspectRatio="none"><path class="hill-back" d="M0 92C160 30 300 34 470 82s300 40 450-6 220-26 280 4v80H0Z"/><path class="hill-front" d="M0 122c200-46 380-20 590 4s400-22 610-14v48H0Z"/></svg>
+</div>

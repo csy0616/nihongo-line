@@ -1,0 +1,8 @@
+</main>
+<template id="nori-template"><%- include('nori') %></template>
+<script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script src="/js/ruby.js?v=<%= version %>"></script>
+<script src="/js/app.js?v=<%= version %>"></script>
+<% for (const s of locals.scripts || []) { %><script src="/js/<%= s %>.js?v=<%= version %>"></script><% } %>
+</body>
+</html>

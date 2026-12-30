@@ -1,0 +1,19 @@
+<%- include('../partials/head') %>
+<article class="topic-page step-page level-<%= step.level %>">
+  <a class="back-link" href="/kanji?level=<%= step.level %>#steps">한자 도장</a>
+  <header class="step-head"><h1><%= step.name %></h1><p lang="ja"><%= step.chars.join(' ') %></p></header>
+  <section class="go-card" aria-label="이 단의 길"><%- include('../partials/path', { path: step.path, go: step.go }) %>
+    <% if (step.go) { %><a class="btn btn-primary btn-lg go-big" href="<%= step.go.href %>"><%= step.go.step.no === step.no ? `${step.go.name} ${step.path.some((s) => s.cleared) ? '이어서 하기' : '시작하기'}` : `${step.go.step.name}으로 가기` %></a><% } %></section>
+  <section aria-labelledby="drill"><h2 id="drill">골라서 더 풀기</h2><p>이 단의 한자와 단어로만 문제를 내요.</p><%- include('../partials/drills', { where: step.no, DRILLS }) %></section>
+  <section aria-labelledby="words"><h2 id="words">한자와 함께 쓰는 단어</h2>
+    <div class="chips mb-3" role="group" aria-label="가리고 외우기"><button type="button" class="chip-button" data-cover="sound" aria-pressed="false">읽기 가리기</button><button type="button" class="chip-button" data-cover="mean" aria-pressed="false">뜻 가리기</button><small class="align-self-center">가린 곳은 단어를 누르면 보여요.</small></div>
+    <div class="kanji-words" id="cover"><% for (const k of step.kanji) { %>
+      <section class="kw"><a class="kw-char b-<%= k.box < 0 ? 'new' : Math.min(k.box, 4) %>" lang="ja" href="/kanji/<%= encodeURIComponent(k.front) %>" aria-label="<%= k.front %> 자세히 보기"><%= k.front %></a>
+        <div class="kw-body"><h3><%= k.meaning %> <a class="kw-more" href="/kanji/<%= encodeURIComponent(k.front) %>">단어 전부 보기</a></h3>
+        <% for (const [kind, name] of [['kun', '훈독'], ['on', '음독']]) { const list = k.words[kind].slice(0, kind === 'kun' ? 6 : 4); if (list.length) { %>
+          <div class="kw-row is-<%= kind %>"><b><%= name %></b><ul><% for (const w of list) { %><li><button type="button" data-word data-say="<%= w.reading %>"><span lang="ja"><%- wordRuby(w) %></span><span class="ko-sound"><%= soundOf(wordText(w)) %></span><small><%= w.meaning %></small></button></li><% } %></ul></div><% } } %></div></section><% } %></div></section>
+  <section aria-labelledby="cards"><h2 id="cards">카드로만 넘겨 보기</h2><div class="chips"><% for (const [kind, name] of [['chars', '한자 카드'], ['kun', '훈독 단어'], ['on', '음독 단어'], ['sentence', '문장']]) { %><a class="chip-button" href="/kanji/step/<%= step.no %>/<%= kind %>"><%= name %></a><% } %></div></section>
+  <section aria-labelledby="play"><h2 id="play">게임으로 굳히기</h2><div class="chips"><% for (const [g, name] of [['rain', '글자 비'], ['match', '짝 맞추기'], ['memory', '카드 뒤집기'], ['mole', '두더지'], ['speed', '스피드'], ['boss', '보스전']]) { %><a class="chip-button" href="/games/play/<%= g %>?deck=dojo:<%= step.no %>"><%= name %></a><% } %></div></section>
+  <nav class="step-turn" aria-label="다른 단"><% if (step.prev) { %><a href="/kanji/step/<%= step.prev.no %>"><%= step.prev.name %></a><% } %><% if (step.next) { %><a class="ms-auto" href="/kanji/step/<%= step.next.no %>"><%= step.next.name %></a><% } %></nav>
+</article>
+<%- include('../partials/foot', { scripts: ['step'] }) %>

@@ -1,0 +1,13 @@
+<%# 역 이름표. station, prev, next를 받는다 %>
+<div class="station-sign">
+  <div class="sign-face">
+    <span class="sign-number" aria-label="<%= station.day %>번 역"><%= station.day %></span>
+    <h1 class="sign-name"><span class="sign-kana" lang="ja"><%= station.reading %></span><span class="sign-kanji" lang="ja"><%= station.name %></span></h1>
+    <p class="sign-sub"><%= station.theme %> <span lang="ja-Latn"><%= station.romaji %></span></p>
+  </div>
+  <div class="sign-band" aria-hidden="true"><i></i></div>
+  <div class="sign-ends">
+    <span><% if (locals.prev) { %><a href="/day/<%= prev.day %>"><span lang="ja"><%= prev.reading %></span><small><%= prev.theme %></small></a><% } %></span>
+    <span class="text-end"><% if (locals.next) { %><a href="/day/<%= next.day %>"><span lang="ja"><%= next.reading %></span><small><%= next.theme %></small></a><% } %></span>
+  </div>
+</div>

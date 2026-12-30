@@ -1,0 +1,16 @@
+<%- include('../partials/head', { focus: true }) %>
+<div class="focus-head"><a class="btn-close" href="<%= back %>" aria-label="노래로 돌아가기"></a><h1 class="focus-title"><span lang="ja"><%= data.title %></span></h1><span class="focus-count" id="hud"></span></div>
+<ol class="sing-steps" id="steps">
+  <% [['한글 발음 보고', '일본어 가사 아래에 한글 발음'], ['히라가나 보고', '한자 위에 히라가나'], ['원래 가사로', '아무것도 없이']].forEach(([name, text], i) => { %><li><button type="button" data-step="<%= i + 1 %>"><b><%= i + 1 %></b><span><strong><%= name %></strong><small><%= text %></small></span></button></li><% }) %>
+</ol>
+<div class="sing">
+  <div class="sing-side">
+    <% if (data.video) { %><div class="video"><iframe id="player" src="https://www.youtube-nocookie.com/embed/<%= data.video %>?enablejsapi=1&amp;playsinline=1" title="<%= data.title %> 유튜브 영상" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><% } %>
+    <div class="sing-tools" id="tools"></div>
+    <p class="sing-help" id="help" aria-live="polite"></p>
+    <label class="form-check"><input class="form-check-input" type="checkbox" id="show-ko" checked> <span class="form-check-label">해석 보기</span></label>
+  </div>
+  <ol class="sing-lines" id="lines"></ol>
+</div>
+<script type="application/json" id="data"><%- json(data) %></script>
+<%- include('../partials/foot', { scripts: ['sing'] }) %>

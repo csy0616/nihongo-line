@@ -1,0 +1,5 @@
+<%- include('../partials/head', { focus: true }) %>
+<div class="focus-head"><a class="btn-close" href="/day/<%= day %>" aria-label="역으로 돌아가기"></a><h1 class="focus-title">리듬 암기</h1><span class="focus-count" id="count"></span></div>
+<section class="chant" id="chant"></section>
+<script type="application/json" id="data"><%- json({ day, next, items: items.map((i) => ({ char: i.front, meaning: i.meaning, ex: i.detail.ex })) }) %></script>
+<%- include('../partials/foot', { scripts: ['chant'] }) %>

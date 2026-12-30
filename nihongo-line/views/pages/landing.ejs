@@ -1,0 +1,39 @@
+<%- include('../partials/head') %>
+<section class="landing">
+  <div class="landing-top">
+    <%- include('../partials/scene', { region: 'spring' }) %>
+    <div class="landing-nori"><%- include('../partials/nori') %></div>
+    <div class="landing-copy">
+      <h1>오늘 타면, 그날까지<br>일본어가 읽혀요</h1>
+      <p>목표 날짜를 정하면 노란 기차 노리가 매일 갈 만큼만 태워 줘요. 가나부터 N1 한자 <%= facts.kanji %>자, 단어 <%= facts.words.toLocaleString() %>개, 헷갈리는 문법까지요.</p>
+    </div>
+  </div>
+  <div class="landing-row">
+    <section class="tryout" id="tryout" aria-label="맛보기 문제">
+      <p class="try-ask" id="try-ask">이 글자, 읽을 수 있나요?</p>
+      <p class="try-kana" lang="ja" id="try-kana">ねこ</p>
+      <p class="try-sub" id="try-sub">ね는 네, こ는 코</p>
+      <div class="try-choices" id="try-choices"></div>
+    </section>
+    <form method="post" action="/guest" class="start-form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <fieldset>
+        <legend>어디까지 읽을 수 있나요?</legend>
+        <% [['first', '처음이에요', '히라가나부터 출발', 'seedling'], ['hiragana', '히라가나는 읽어요', '히라가나는 건너뛰기', 'cherry-blossom'], ['kana', '가타카나도 읽어요', '단어와 한자부터', 'rocket']].forEach(([v, a, b, icon], i) => { %>
+        <label class="ticket-radio"><input type="radio" name="start" value="<%= v %>" <%= i === 0 ? 'checked' : '' %>><span><img src="/img/pic/<%= icon %>.svg" alt=""><span><strong><%= a %></strong><small><%= b %></small></span></span></label>
+        <% }) %>
+      </fieldset>
+      <button class="btn btn-primary btn-lg w-100">가입 없이 출발하기</button>
+      <p class="small mt-3 mb-0">기록을 저장하려면 <a href="/signup">회원가입</a>, 계정이 있으면 <a href="/login">로그인</a></p>
+    </form>
+  </div>
+</section>
+<section class="landing-lines">
+  <h2>질리지 않게 여러 길로 외워요</h2>
+  <ul>
+    <% for (const [icon, name, text] of [['writing-hand', '손으로 쓰는 한자', '획순을 보고 따라 쓴 다음, 안 보고 써요. 순서나 방향이 틀리면 그 자리에서 알려 줘요.'], ['puzzle-piece', '한국인이 헷갈리는 문법', '한국어와 나란히 놓고 비교하고, 자주 틀리는 문장을 고쳐 봐요.'], ['red-paper-lantern', '현지인이 쓰는 말', '맞장구, 줄임말, 거절하는 법처럼 교과서에 잘 안 나오는 말을 언제 누구에게 쓰는지까지 알려 줘요.'], ['headphone', '일본 노래로 복습', '노래에 나오는 문형과 한자만 뽑아 먼저 익히고 들어요.'], ['ogre', `${facts.stages}판짜리 게임 코스`, '두더지를 잡고 보스를 깨다 보면 단어가 남아요.']]) { %>
+    <li><img src="/img/pic/<%= icon %>.svg" alt=""><div><h3><%= name %></h3><p><%= text %></p></div></li>
+    <% } %>
+  </ul>
+</section>
+<%- include('../partials/foot', { scripts: ['landing'] }) %>

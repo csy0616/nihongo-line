@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="목표 날짜에 맞춰 가나, 상용한자 <%= facts.kanji %>자, N5부터 N1까지의 문법과 단어를 게임처럼 배우는 일본어 노선">
+  <meta name="theme-color" content="#8fd3ff">
+  <meta name="csrf-token" content="<%= locals.csrf || '' %>">
+  <title><%= title %> | 니혼고선</title>
+  <link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/vendor/fonts/jua/400.css">
+  <link rel="stylesheet" href="/vendor/fonts/ibm-plex-sans-kr/400.css">
+  <link rel="stylesheet" href="/vendor/fonts/ibm-plex-sans-kr/600.css">
+  <link rel="stylesheet" href="/vendor/fonts/zen-maru-gothic/500.css">
+  <link rel="stylesheet" href="/vendor/fonts/zen-maru-gothic/700.css">
+  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/css/app.css?v=<%= version %>">
+</head>
+<body class="<%= locals.focus ? 'is-focus' : '' %>">
+<a class="visually-hidden-focusable skip-link" href="#main">본문으로 건너뛰기</a>
+<% if (!locals.focus) { %><%- include('nav') %><% } %>
+<main id="main" class="container-lg <%= locals.focus ? 'focus-main' : 'page' %>">

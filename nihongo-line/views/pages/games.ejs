@@ -1,0 +1,15 @@
+<%- include('../partials/head') %>
+<h1 class="page-title">게임</h1>
+<section aria-labelledby="free"><h2 id="free">가볍게 한 판</h2>
+  <label class="deck-pick" for="deck">무엇으로 할까요? <select class="form-select" id="deck"><% for (const [k, t] of Object.entries(DECKS)) { %><option value="<%= k %>" <%= k === deck ? 'selected' : '' %>><%= t %></option><% } %></select></label>
+  <div class="ways games-free">
+    <% for (const [k, g] of Object.entries(GAMES)) { %><a class="way line-<%= { rain: 'kana', mole: 'talk', match: 'word', memory: 'grammar', speed: 'song', boss: 'kanji' }[k] %>" href="/games/play/<%= k %>?deck=hiragana" data-game="<%= k %>"><img src="/img/pic/<%= g.icon %>.svg" alt=""><strong><%= g.label %></strong><small><%= best[k] ? `최고 ${best[k]}점` : '아직 기록 없음' %></small></a><% } %>
+    <a class="way line-word" href="/games/shiritori"><img src="/img/pic/link.svg" alt=""><strong>끝말잇기</strong><small><%= best.shiritori ? `최고 ${best.shiritori}번` : '노리와 しりとり' %></small></a>
+    <a class="way line-grammar" href="/quiz?mode=build"><img src="/img/pic/railway-track.svg" alt=""><strong>문장 연결</strong><small>어순 맞추기</small></a>
+  </div></section>
+<section aria-labelledby="worlds"><h2 id="worlds">게임 코스</h2><p>한 판에 별을 세 개까지 모아요. 지금 <strong><%= worlds.reduce((a, w) => a + w.stars, 0) %></strong>/<%= worlds.length * 24 %>개예요. 게임에서 만난 것도 복습에 들어가요.</p>
+  <div class="worlds"><% for (const w of worlds) { %>
+    <section class="world"><h3><img src="/img/pic/<%= w.icon %>.svg" alt=""><%= w.name %> <small>별 <%= w.stars %>/24</small></h3>
+      <ol><% for (const s of w.stages) { const last = s.n === w.stages.length; %><li><% if (s.open) { %><a class="stage-node <%= s.stars ? 'is-done' : '' %> <%= last ? 'is-boss' : '' %>" href="/games/stage/<%= w.slug %>/<%= s.n %>" aria-label="<%= s.n %>판 <%= GAMES[s.game].label %>, 별 <%= s.stars %>개"><img src="/img/pic/<%= last ? w.boss : GAMES[s.game].icon %>.svg" alt=""><span class="stars" aria-hidden="true"><% for (let i = 0; i < 3; i += 1) { %><i class="<%= i < s.stars ? 'on' : '' %>"></i><% } %></span></a><% } else { %><span class="stage-node is-locked" aria-label="<%= s.n %>판 잠김"><%= s.n %></span><% } %></li><% } %></ol></section><% } %></div></section>
+<section><h2>점수 확인하기</h2><div class="chips"><a class="chip-button" href="/quiz?mode=sprint">60초 도전</a><a class="chip-button" href="/quiz?mode=test">기초 실력 측정</a><% for (const l of LEVELS) { %><a class="chip-button" href="/quiz?mode=test&amp;level=<%= l %>"><%= levelName(l) %> 측정</a><% } %><a class="chip-button" href="/quiz?mode=weak">자주 틀리는 것</a></div></section>
+<%- include('../partials/foot', { scripts: ['games'] }) %>

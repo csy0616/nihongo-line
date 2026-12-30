@@ -1,0 +1,63 @@
+<%- include('../partials/head') %>
+<% const { plan, pace, course, tasks, next } = board;
+   const cur = trip.days.find((d) => !d.cleared) || trip.days.at(-1);
+   const region = regions[cur.grade - 1];
+   const doneToday = pace && pace.doneToday >= pace.goal;
+   const hello = !next ? '종점까지 왔어요! 정말 대단해요.' : !plan ? '어디까지, 언제까지 갈까요?' : doneToday ? '오늘 몫을 다 했어요! 더 가도 좋아요.' : pace.doneToday ? `좋아요! 이제 ${pace.goal - pace.doneToday}걸음 남았어요.` : `오늘은 ${pace.goal}걸음만 가면 돼요.`; %>
+<section class="hero">
+  <%- include('../partials/scene', { region: region.slug }) %>
+  <div class="hero-train"><%- include('../partials/nori', { mood: doneToday || !next ? 'wow' : 'happy' }) %><p class="speech"><%= hello %></p></div>
+  <% if (plan) { %>
+  <a class="hero-goal" href="/plan"><strong><%= pace.late ? '목표 날짜가 지났어요' : pace.daysLeft === 1 ? '오늘이 목표 날' : `목표까지 ${pace.daysLeft - 1}일` %></strong><span><%= board.goalName %> <%= course.name %> <%= board.percent %>% 도착</span></a>
+  <% } else { %><a class="hero-goal" href="/plan"><strong>목표 날짜 정하기</strong><span>매일 할 만큼을 계산해 드려요</span></a><% } %>
+</section>
+
+<section class="board" aria-labelledby="board-title">
+  <div class="board-head"><h2 id="board-title">오늘의 출발</h2>
+    <% if (pace) { %><p><span class="pips" aria-hidden="true"><% for (let i = 0; i < Math.min(pace.goal, 12); i += 1) { %><i class="<%= i < pace.doneToday ? 'on' : '' %>"></i><% } %></span><%= pace.doneToday %>/<%= pace.goal %>걸음</p><% } %></div>
+  <% if (pace?.heavy) { %><p class="board-warn">지금 속도면 하루 약 <%= pace.minutes %>분이 필요해요. <a href="/plan">날짜를 조금 늦춰 볼까요?</a></p><% } %>
+  <ul>
+    <% if (due) { %><li><a href="/quiz?mode=review"><img src="/img/pic/hourglass-not-done.svg" alt=""><span><strong>복습 <%= due %>개</strong><small>잊기 직전에 푸는 게 가장 잘 남아요</small></span><b>먼저 풀기</b></a></li><% } %>
+    <% tasks.forEach((t, i) => { %>
+    <li><a href="<%= t.href %>" class="<%= i === 0 ? 'is-next' : '' %>"><img src="/img/pic/<%= t.icon %>.svg" alt=""><span><strong><%= t.title %></strong><small><%= t.sub %>, 약 <%= t.minutes %>분</small></span><b><%= i === 0 ? '출발' : '다음' %></b></a></li>
+    <% }) %>
+    <% if (!next) { %><li><a href="/quiz?mode=test" class="is-next"><img src="/img/pic/trophy.svg" alt=""><span><strong>실력 측정</strong><small>얼마나 늘었는지 점수로 확인해 보세요</small></span><b>출발</b></a></li><% } %>
+  </ul>
+  <div class="board-foot"><span>오늘 <strong><%= today.xp %></strong> XP</span>
+    <div class="progress" role="progressbar" aria-label="다음 레벨까지" aria-valuenow="<%= me.level.percent %>" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width:<%= me.level.percent %>%"></div></div>
+    <span>레벨 <%= me.level.level + 1 %>까지 <%= me.level.needed - me.level.current %></span></div>
+</section>
+
+<section aria-labelledby="ways-title">
+  <h2 id="ways-title">다르게 외워 볼까요?</h2>
+  <div class="ways">
+    <% const kanjiDay = cur.segments.some((s) => s.name === 'kanji') ? cur.day : 1;
+       for (const [href, icon, name, text, line] of [['/jlpt', 'student', 'JLPT 준비', '네 영역 연습과 모의시험', 'talk'], ['/notes', 'memo', '복습 노트', '모르는 문제, 오답, 즐겨찾기', 'word'], ['/kanji', 'raised-fist', '한자 도장', `${facts.dojo}단 스파르타`, 'kanji'], ['/grammar/easy', 'light-bulb', '한눈 문법', '부정, 과거를 색으로', 'grammar'], ['/songs', 'headphone', '노래', '가사 풀이와 따라 부르기', 'song'], ['/talk/answer', 'speaking-head', '대답 연습', '물으면 바로 답하기', 'talk'], ['/grammar', 'puzzle-piece', '문법 코스', `${facts.topics}과, N5부터 N1까지`, 'grammar'], [`/write/day/${kanjiDay}`, 'writing-hand', '한자 쓰기', '획순 보고 외워 쓰기', 'kanji'], [`/chant/${kanjiDay}`, 'drum', '리듬 암기', '박자에 맞춰 훈과 음', 'talk'], ['/words', 'books', '급수별 단어', '스무 개씩 묶음으로', 'word'], ['/talk', 'red-paper-lantern', '현지인 표현', '회화에서 바로 쓰기', 'talk'], ['/wordbook', 'bookmark', '단어장', '가리고 바로 맞히기', 'word'], ['/games', 'video-game', '게임', `${facts.worlds}개 세계 ${facts.stages}판`, 'kana']]) { %>
+    <a class="way line-<%= line %>" href="<%= href %>"><img src="/img/pic/<%= icon %>.svg" alt=""><strong><%= name %></strong><small><%= text %></small></a>
+    <% } %>
+  </div>
+</section>
+
+<section class="route" aria-labelledby="route-title">
+  <div class="section-head"><h2 id="route-title">노선도</h2><p><%= facts.stations %>개 역 가운데 <%= trip.clearedCount %>개를 지났어요. 어느 역이든 먼저 들러도 괜찮아요. <a href="/stamps">스탬프북 보기</a></p></div>
+  <% for (const r of regions) { const list = trip.days.filter((d) => d.grade === r.grade); const n = list.filter((d) => d.cleared).length; %>
+  <details class="region region-<%= r.slug %>" <%= r.grade === cur.grade ? 'open' : '' %>>
+    <summary><%- include('../partials/scene', { region: r.slug }) %><span class="region-name"><strong><%= r.name %></strong><span><%= gradeName(r.grade) %> 한자, <%= list[0].day %>~<%= list.at(-1).day %>번 역</span></span><b><%= n %>/<%= list.length %></b></summary>
+    <div class="rails">
+      <% for (let i = 0; i < list.length; i += 5) { const row = list.slice(i, i + 5); %>
+      <div class="rail-row <%= (i / 5) % 2 ? 'is-back' : '' %> <%= i + 5 >= list.length ? 'is-last' : '' %>" style="--n:<%= row.length %>">
+        <% for (const d of row) { const c = d.segments.filter((s) => s.cleared || s.known).length; %>
+        <a class="stop <%= d.cleared ? 'is-cleared' : '' %> <%= d.day === cur.day ? 'is-current' : '' %>" href="/day/<%= d.day %>" <%- d.day === cur.day ? 'aria-current="step"' : '' %>>
+          <% if (d.day === cur.day) { %><span class="stop-nori"><%- include('../partials/nori') %></span><% } %>
+          <span class="stop-dot"><% if (d.icon) { %><img src="/img/pic/<%= d.icon %>.svg" alt="" loading="lazy"><% } else { %><span lang="ja"><%= d.name[0] %></span><% } %></span>
+          <span class="stop-name"><small><%= d.day %></small> <%= d.theme %></span>
+          <span class="visually-hidden"><%= d.cleared ? '통과함' : `${d.segments.length}구간 중 ${c}구간 통과` %></span>
+        </a>
+        <% } %>
+      </div>
+      <% } %>
+    </div>
+  </details>
+  <% } %>
+</section>
+<%- include('../partials/foot') %>
