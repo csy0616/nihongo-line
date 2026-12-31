@@ -84,7 +84,7 @@ router.get('/day/:day', async (req, res) => {
   const items = {};
   for (const s of station.segments) items[s.name] = await lessons.segmentItems(day, s.name);
   res.render('pages/day', {
-    title: `${station.theme} 역`, station, items, prev: trip.days[day - 2], next: trip.days[day], region: lessons.REGIONS[station.grade - 1],
+    title: `${station.theme} 역`, station, items, prev: trip.days[day - 2], next: trip.days[day], region: lessons.REGIONS[station.grade - 1], canWrite: writing.canWrite,
   });
 });
 
@@ -104,7 +104,7 @@ router.get('/quiz', async (req, res) => {
   const set = String(source || '');
   const [kind, name] = set.split(':');
   const back = mode === 'lesson' && wholeNumber(day) ? `/day/${wholeNumber(day)}` : mode === 'practice' ? '/library/kana' : mode === 'review' ? '/home'
-    : { topic: `/grammar/${encodeURIComponent(name)}`, conj: '/conjugate', song: `/songs/${encodeURIComponent(name)}`, mysong: `/songs/mine/${encodeURIComponent(name)}`, book: '/wordbook', dojo: `/kanji/step/${wholeNumber(name) || 1}`, path: `/kanji/step/${wholeNumber(name) || 1}`, drill: /^\d/.test(name) ? `/kanji/step/${wholeNumber(name) || 1}` : /^h\d/.test(name) ? `/kanji/hot?level=${name[1]}` : '/kanji', hot: `/kanji/hot?level=${wholeNumber(String(name)[1]) || 5}`, notes: '/notes', spartan: '/kanji', kun: '/kanji', on: '/kanji', reading: '/kanji', char: `/kanji/${encodeURIComponent(name)}`, easy: '/grammar/easy', pack: `/words?level=${encodeURIComponent(String(name)[0])}`, phrase: `/talk/phrases/${encodeURIComponent(name)}`, jlpt: `/jlpt?level=${wholeNumber(name) || 5}` }[['set', 'exam'].includes(mode) ? kind : ''] || '/games';
+    : { topic: `/grammar/${encodeURIComponent(name)}`, conj: '/conjugate', song: `/songs/${encodeURIComponent(name)}`, mysong: `/songs/mine/${encodeURIComponent(name)}`, book: '/wordbook', dojo: `/kanji/step/${wholeNumber(name) || 1}`, path: `/kanji/step/${wholeNumber(name) || 1}`, drill: /^\d/.test(name) ? `/kanji/step/${wholeNumber(name) || 1}` : /^h\d/.test(name) ? `/kanji/hot?level=${name[1]}` : '/kanji', hot: `/kanji/hot?level=${wholeNumber(String(name)[1]) || 5}`, notes: '/notes', spartan: '/kanji', kun: '/kanji', on: '/kanji', reading: '/kanji', char: `/kanji/${encodeURIComponent(name)}`, easy: '/grammar/easy', pack: `/words?level=${encodeURIComponent([...String(name)][0])}`, phrase: `/talk/phrases/${encodeURIComponent(name)}`, jlpt: `/jlpt?level=${wholeNumber(name) || 5}` }[['set', 'exam'].includes(mode) ? kind : ''] || '/games';
   const [, no, n] = (mode === 'set' && /^path:(\d{1,3}):(\d)$/.exec(set)) || [];
   const [, hotLevel, hotSet] = (mode === 'set' && /^hot:n([1-5]):(\d{1,2})$/.exec(set)) || [];
   const cards = no ? await dojo.lessonCards(Number(no), Number(n)) : hotLevel ? await dojo.hotCards(Number(hotLevel), Number(hotSet)) : [];
@@ -154,7 +154,7 @@ router.get('/kanji/step/:no/:kind', async (req, res) => {
 });
 router.get('/kanji/:char', async (req, res) => {
   const kanji = await dojo.charPage(req.user, [...String(req.params.char)][0]);
-  res.render('pages/kanji', { title: `${kanji.front} ${kanji.meaning}`, kanji });
+  res.render('pages/kanji', { title: `${kanji.front} ${kanji.meaning}`, kanji, canWrite: writing.canWrite });
 });
 
 /* 급수별 단어 묶음 */
@@ -258,9 +258,19 @@ router.get('/songs/mine/:id/sing', async (req, res) => {
     data: { id: text.id, title: text.title, video: text.video_id, marks: text.marks, fixed: text.fixed, sung: text.sung, lines: text.lines.map((l) => ({ jp: l.jp, ko: l.ko, gap: l.gap, chunks: l.chunks.map((c) => ({ text: c.mark ?? c.text, plain: c.mark ?? c.plain, sound: c.sound || '', tone: c.tone || '' })) })) },
   });
 });
+// 가사 오류 화면의 주소. 다른 화면에 갔다 뒤로 오거나 주소를 다시 열면 노래 화면을 보여 준다
+router.get('/songs/mine/:id/lyrics', (req, res) => res.redirect(`/songs/mine/${Number(req.params.id) || 0}#lyrics`));
+router.get('/songs/:slug/lyrics', (req, res) => res.redirect(`/songs/${encodeURIComponent(req.params.slug)}#lyrics`));
 router.post('/songs/mine/:id/lyrics', async (req, res) => {
-  await mysongs.editLyrics(req.user, req.params.id, req.body.lyrics);
-  res.redirect(`/songs/mine/${Number(req.params.id) || 0}`);
+  try {
+    await mysongs.editLyrics(req.user, req.params.id, req.body.lyrics);
+    res.redirect(`/songs/mine/${Number(req.params.id) || 0}#lyrics`);
+  } catch (err) {
+    if (!(err instanceof HttpError)) throw err;
+    const text = await mysongs.find(req.user.id, req.params.id);
+    res.status(err.status);
+    await showSong(res, ownSong(text), text, { error: err.message, draft: String(req.body.lyrics || '') }); // 적은 가사를 잃지 않게 다시 보여 준다
+  }
 });
 router.post('/songs/mine/:id/delete', async (req, res) => {
   await mysongs.remove(req.user.id, req.params.id);
@@ -400,7 +410,7 @@ router.get('/library/:type', async (req, res) => {
   const byLevel = ['word', 'kanji', 'grammar'].includes(type) && deck === 'core' && !q;
   const level = byLevel ? Math.min(5, Math.max(type === 'word' ? 0 : 1, wholeNumber(req.query.level, 5))) : null;
   const items = await itemsRepo.library({ userId: req.user.id, type, deck, q, level });
-  res.render('pages/library', { title: '도감', type, deck, q, level, items, personal });
+  res.render('pages/library', { title: '도감', type, deck, q, level, items, personal, canWrite: writing.canWrite });
 });
 
 router.get('/stats', async (req, res) => {

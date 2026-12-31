@@ -6,6 +6,9 @@ const { HttpError } = require('../middleware/errors');
 
 const MAX = { title: 80, artist: 80, lyrics: 5000, songs: 100 };
 const SING_XP = 20;
+const idOf = (id) => (Number.isSafeInteger(Number(id)) ? Number(id) : 0);
+/** 브라우저는 줄바꿈을 두 글자로 보낸다. 한 글자로 바꿔야 입력 칸의 글자 수와 맞는다. */
+const tidy = (text) => String(text || '').replace(/\r\n?/g, '\n').trim();
 /** 가사에서 문형을 찾는 규칙. 왼쪽은 문형 이름이다. */
 const PATTERNS = [
   ['〜たいです', /[いきしちにびみりえけせてねべめれ]た(い|く|かった)/], ['〜ように / 〜ような', /(の|る|た|い)よう(に|な)/],
@@ -41,7 +44,7 @@ async function open(row) {
 async function add(user, { title, artist, url, lyrics }) {
   const t = String(title || '').trim();
   const a = String(artist || '').trim();
-  const text = String(lyrics || '').trim();
+  const text = tidy(lyrics);
   const video = videoIdOf(url);
   if (!t || t.length > MAX.title) throw new HttpError(400, '노래 제목을 80자 안으로 적어 주세요.');
   if (a.length > MAX.artist) throw new HttpError(400, '가수 이름을 80자 안으로 적어 주세요.');
@@ -52,13 +55,16 @@ async function add(user, { title, artist, url, lyrics }) {
   if (n >= MAX.songs) throw new HttpError(409, '노래는 100곡까지 넣을 수 있어요. 안 듣는 노래를 지워 주세요.');
   const [r] = await pool.query('INSERT INTO my_songs (user_id, title, artist, video_id, lyrics, created_at) VALUES (?, ?, ?, ?, ?, ?)',
     [user.id, t, a, video, text, new Date()]);
+  // 아이폰판은 지운 노래의 번호를 다시 쓴다. 지운 노래의 진도가 새 노래에 붙지 않게 비운다
+  await pool.query('DELETE FROM segment_clears WHERE user_id = ? AND day = 0 AND (segment = ? OR segment LIKE ? OR segment LIKE ?)',
+    [user.id, `mysong:${r.insertId}`, `mysong:${r.insertId}:%`, `learn:mysong:${r.insertId}:%`]);
   return r.insertId;
 }
 async function list(userId) {
   return (await pool.query('SELECT id, title, artist, video_id, slug, sung FROM my_songs WHERE user_id = ? ORDER BY id DESC', [userId]))[0];
 }
 async function find(userId, id) {
-  const [[row]] = await pool.query('SELECT * FROM my_songs WHERE id = ? AND user_id = ?', [Number(id) || 0, userId]);
+  const [[row]] = await pool.query('SELECT * FROM my_songs WHERE id = ? AND user_id = ?', [idOf(id), userId]);
   if (!row) throw new HttpError(404, '없는 노래예요.');
   return open(row);
 }
@@ -72,15 +78,16 @@ async function putLyrics(user, song, text) {
   const value = cleanLyrics(text);
   await pool.query(
     `INSERT INTO my_songs (user_id, title, artist, video_id, slug, lyrics, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
-     ON DUPLICATE KEY UPDATE marks = IF(lyrics = VALUES(lyrics), marks, NULL), lyrics = VALUES(lyrics)`,
+     ON DUPLICATE KEY UPDATE marks = IF(REPLACE(lyrics, '\r', '') = VALUES(lyrics), marks, NULL), lyrics = VALUES(lyrics)`,
     [user.id, song.title, song.artist, song.video || '', song.slug, value, new Date()]);
 }
 async function editLyrics(user, id, text) {
   const value = cleanLyrics(text);
-  await pool.query('UPDATE my_songs SET marks = IF(lyrics = ?, marks, NULL), lyrics = ? WHERE id = ? AND user_id = ?', [value, value, Number(id) || 0, user.id]);
+  // 예전에는 줄바꿈을 두 글자로 저장했다. 그 차이만 있으면 맞춘 박자를 지우지 않는다
+  await pool.query("UPDATE my_songs SET marks = IF(REPLACE(lyrics, '\r', '') = ?, marks, NULL), lyrics = ? WHERE id = ? AND user_id = ?", [value, value, idOf(id), user.id]);
 }
 function cleanLyrics(text) {
-  const value = String(text || '').trim();
+  const value = tidy(text);
   if (!value) throw new HttpError(400, '가사를 붙여 넣어 주세요.');
   if (value.length > MAX.lyrics) throw new HttpError(400, '가사는 5,000자까지 넣을 수 있어요.');
   if (!/[ぁ-んァ-ヶ一-龯]/.test(value)) throw new HttpError(400, '일본어 가사가 보이지 않아요. 원래 일본어 가사를 넣어 주세요.');
@@ -94,7 +101,7 @@ async function saveSinging(user, id, { marks, sung, fixed }) {
   const okFixed = fixed === undefined || (Array.isArray(marks) && Array.isArray(fixed) && fixed.length <= marks.length && fixed.every((n) => Number.isInteger(n) && n >= 0 && n < marks.length));
   if (!okFixed || !okMarks || !okSung || (marks === undefined && sung === undefined)) throw new HttpError(400, '저장할 수 없는 기록이에요.');
   return withTransaction(async (conn) => {
-    const [[row]] = await conn.query('SELECT id, sung FROM my_songs WHERE id = ? AND user_id = ? FOR UPDATE', [Number(id) || 0, user.id]);
+    const [[row]] = await conn.query('SELECT id, sung FROM my_songs WHERE id = ? AND user_id = ? FOR UPDATE', [idOf(id), user.id]);
     if (!row) throw new HttpError(404, '없는 노래예요.');
     if (marks !== undefined) await conn.query('UPDATE my_songs SET marks = ? WHERE id = ?', [marks && JSON.stringify(fixed ? { at: marks, fixed } : marks), row.id]);
     // 같은 단계를 다시 불러도 경험치는 한 번만 준다
@@ -106,6 +113,6 @@ async function saveSinging(user, id, { marks, sung, fixed }) {
     return { sung: Math.max(row.sung, sung || 0), xp: fresh ? SING_XP : 0 };
   });
 }
-const remove = (userId, id) => pool.query('DELETE FROM my_songs WHERE id = ? AND user_id = ?', [Number(id) || 0, userId]);
+const remove = (userId, id) => pool.query('DELETE FROM my_songs WHERE id = ? AND user_id = ?', [idOf(id), userId]);
 
 module.exports = { PATTERNS, videoIdOf, forSong, putLyrics, editLyrics, saveSinging, add, list, find, remove };

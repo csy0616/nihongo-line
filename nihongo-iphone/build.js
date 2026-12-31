@@ -3,10 +3,11 @@
 const fs = require('fs'); const path = require('path'); const crypto = require('crypto');
 const esbuild = require('esbuild'); const initSqlJs = require('sql.js');
 
-const HERE = __dirname; const APP = path.resolve(process.argv[2] || path.join(HERE, '..', 'nihongo-line')); const OUT = path.join(HERE, 'site');
+const HERE = __dirname; const APP = fs.realpathSync(path.resolve(process.argv[2] || path.join(HERE, '..', 'nihongo-line'))); const OUT = path.join(HERE, 'site');
+if (!fs.existsSync(path.join(APP, 'node_modules/ejs'))) { console.error('nihongo-line 폴더에서 npm install을 먼저 실행해 주세요.'); process.exit(1); }
 const ejs = require(path.join(APP, 'node_modules/ejs'));
 const { version } = require('./package.json');
-const read = (...p) => fs.readFileSync(path.join(...p), 'utf8');
+const read = (...p) => fs.readFileSync(path.join(...p), 'utf8').replace(/\r\n/g, '\n'); // 윈도우에서 받은 파일은 줄바꿈이 다르다
 /** 바꿀 곳이 원래 코드에 꼭 한 번 있는지 확인하고 바꾼다. 원래 앱이 달라지면 여기서 멈춘다. */
 const swap = (text, pairs, name) => pairs.reduce((t, [a, b]) => { if (t.split(a).length !== 2) throw new Error(`${name}에서 바꿀 곳을 찾지 못했어요: ${a}`); return t.replace(a, () => b); }, text);
 
@@ -51,7 +52,9 @@ const SHIMS = {
   fs: `const files = () => globalThis.__files; const name = (p) => p.split('/').pop();
     module.exports = { readFileSync: (p) => (p.includes('/personal') ? JSON.stringify(files().personal) : files().core[name(p)]), existsSync: () => true, readdirSync: () => (files().personal.length ? ['personal.json'] : []) };`,
   path: `const join = (...p) => { const out = []; for (const s of p.join('/').split('/')) { if (s === '..') out.pop(); else if (s && s !== '.') out.push(s); } return '/' + out.join('/'); }; module.exports = { join };`,
-  crypto: 'module.exports = { randomUUID: () => globalThis.crypto.randomUUID() };',
+  // 브라우저의 randomUUID는 https나 localhost에서만 있다. 같은 와이파이의 폰(http://192.168.…)에서도 되게 직접 만든다
+  crypto: `const hex = (n) => [...globalThis.crypto.getRandomValues(new Uint8Array(n))].map((x) => x.toString(16).padStart(2, '0')).join('');
+    module.exports = { randomUUID: () => [hex(4), hex(2), hex(2), hex(2), hex(6)].join('-') };`,
 };
 const plugin = { name: 'phone', setup(b) {
   const src = path.join(APP, 'src');

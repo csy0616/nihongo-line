@@ -58,14 +58,15 @@ function rows(sql) {
   return r ? r.values.map((v) => Object.fromEntries(r.columns.map((c, i) => [c, v[i]]))) : [];
 }
 function fill(table, list) {
+  const { RENAMED } = require('@app/services/content');
   const cols = TABLES[table]; const db = raw();
   const id = new Map(cols.includes('item_id') ? db.exec('SELECT item_key, id FROM items')[0].values : []);
   const st = db.prepare(`INSERT OR REPLACE INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`);
   let lost = 0;
   for (const row of list) {
-    const item = 'item' in row ? id.get(row.item) : null;
+    const item = 'item' in row ? id.get(RENAMED[row.item] || row.item) : null;
     if ('item' in row && !item) { lost += 1; continue; }
-    st.run(cols.map((c) => (c === 'item_id' ? item : row[c] ?? null)));
+    st.run(cols.map((c) => (c === 'item_id' ? item : (c === 'item_key' && RENAMED[row[c]]) || (row[c] ?? null))));
   }
   st.free();
   return lost;
@@ -81,7 +82,8 @@ function flush() {
   clearTimeout(timer); timer = null;
   if (!dirty.size || frozen) return writing;
   const batch = [...dirty].map((t) => [t, dump(t)]); dirty.clear();
-  writing = writing.then(() => tx('data', 'readwrite', (s) => { for (const [t, v] of batch) s.put(v, `table:${t}`); }))
+  // 새로 고치거나 닫는 순간에는 끝나기를 기다려 주지 않는다. 바로 적으라고 해야 마지막 기록이 남는다
+  writing = writing.then(() => tx('data', 'readwrite', (s) => { for (const [t, v] of batch) s.put(v, `table:${t}`); s.transaction.commit?.(); }))
     .catch((err) => { batch.forEach(([t]) => dirty.add(t)); failed(err); });
   return writing;
 }
@@ -102,7 +104,7 @@ async function restore() {
   const saved = Object.fromEntries(await Promise.all(Object.keys(TABLES).map(async (t) => [t, await get(`table:${t}`)])));
   const personal = await get('personal');
   raw().run('BEGIN');
-  if (personal?.length) addPersonal(personal);
+  try { if (personal?.length) addPersonal(personal); } catch (err) { globalThis.__files.personal = []; console.error(err); } // 단어 파일이 잘못됐어도 앱은 열린다
   for (const [t, list] of Object.entries(saved)) if (list) fill(t, list);
   raw().run('COMMIT');
 }
@@ -123,7 +125,20 @@ function check(file) {
     if (list.some((r) => !r || typeof r !== 'object' || Object.entries(r).some(([k, v]) => !known.has(k) || (v !== null && typeof v === 'object')))) throw new Error('백업 파일이 망가졌어요. 다른 백업을 골라 주세요.');
   }
   if (file.tables.users.length !== 1) throw new Error('백업 파일에 기록이 없어요.');
+  if (!fits(file)) throw new Error('백업 파일이 망가졌어요. 다른 백업을 골라 주세요.');
   return file;
+}
+/** 불러올 수 있는지 미리 넣어 보고 되돌린다. 넣지 못할 기록을 저장하면 앱이 다시는 열리지 않는다. */
+function fits({ tables }) {
+  if (!Number.isInteger(tables.users[0].xp)) return false;
+  raw().run('SAVEPOINT trial');
+  try {
+    for (const t of Object.keys(TABLES)) {
+      fill(t, tables[t]);
+      for (const c of ['question', 'questions', 'results', 'marks']) if (TABLES[t].includes(c)) for (const r of tables[t]) JSON.parse(r[c] ?? null);
+    }
+    return true;
+  } catch { return false; } finally { raw().run('ROLLBACK TO trial'); raw().run('RELEASE trial'); }
 }
 async function load(file) {
   check(file);
@@ -132,6 +147,9 @@ async function load(file) {
     await tx('data', 'readwrite', (s) => { for (const t of Object.keys(TABLES)) s.put(file.tables[t], `table:${t}`); s.put(Array.isArray(file.personal) ? file.personal : [], 'personal'); });
   } catch (err) { frozen = false; throw err; }
 }
-async function wipe() { await flush(); frozen = true; await tx('data', 'readwrite', (s) => s.clear()); await tx('tokens', 'readwrite', (s) => s.clear()); }
+async function wipe() {
+  await flush(); frozen = true;
+  try { await tx('data', 'readwrite', (s) => s.clear()); await tx('tokens', 'readwrite', (s) => s.clear()); } catch (err) { frozen = false; throw err; }
+}
 
 module.exports = { get, put, touch, flush, restore, backup, check, load, wipe, addPersonal, freeze: () => { frozen = true; }, onFail: (fn) => { failed = fn; }, run };

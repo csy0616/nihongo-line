@@ -28,7 +28,7 @@
   <div class="kanji-grid">
   <% for (const i of items) { const g = typeof i.detail.grade === 'number' ? gradeName(i.detail.grade) : i.detail.grade; if (g !== group) { group = g; %><h2><%= g %></h2><% } %>
     <article class="kanji-card">
-      <a class="kanji-glyph" lang="ja" href="/write/char/<%= encodeURIComponent(i.front) %>" aria-label="<%= i.front %> 획순 보고 쓰기"><%= i.front %></a>
+      <a class="kanji-glyph" lang="ja" href="/<%= canWrite(i) ? 'write/char' : 'kanji' %>/<%= encodeURIComponent(i.front) %>" aria-label="<%= i.front %> <%= canWrite(i) ? '획순 보고 쓰기' : '자세히 보기' %>"><%= i.front %></a>
       <div><strong><%= i.meaning %></strong> <%- box(i) %>
         <dl><% if (i.detail.on) { %><dt>음독</dt><dd lang="ja"><%= i.detail.on %></dd><% } %><% if (i.detail.kun) { %><dt>훈독</dt><dd lang="ja"><%= i.detail.kun %></dd><% } %></dl>
         <% if (i.detail.ex) { %><p><span lang="ja"><ruby><%= i.detail.ex.word %><rt><%= i.detail.ex.reading %></rt></ruby></span> <%= i.detail.ex.meaning %></p><% } %>

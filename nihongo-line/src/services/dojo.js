@@ -40,8 +40,9 @@ const ofKanji = (k, kind, q, title, body, speech) => ({ itemId: k.id, type: 'kan
 /** 단어를 보고 읽기를 고른다. 같은 한자의 다른 읽기를 먼저 보기로 쓴다. */
 function readWord(k, word, kind, peers) {
   const mine = pageOf(k.front);
-  const others = [...mine.kun, ...mine.on].map((w) => w.reading);
-  const wide = pick(peers, 40).flatMap((p) => pageOf(p.front)[kind].map((w) => w.reading));
+  const wrong = (w) => w.front !== word.front || !overlaps(w.meaning, word.meaning);
+  const others = [...mine.kun, ...mine.on].filter(wrong).map((w) => w.reading);
+  const wide = pick(peers, 40).flatMap((p) => pageOf(p.front)[kind].filter(wrong).map((w) => w.reading));
   // 오쿠리가나가 다르면 답이 드러나므로 끝이 같은 읽기만 남긴다
   const tail = /[ぁ-ん]*$/.exec(word.front)[0];
   const fits = [...others, ...wide].filter((r) => r.endsWith(tail) && r.length > tail.length);
@@ -83,7 +84,7 @@ function pickInSentence(k, s, peers) {
 
 /** 단어의 뜻을 고른다. */
 function wordMeaning(k, word, kind, peers) {
-  const others = pick(peers, 40).flatMap((p) => pageOf(p.front)[kind].slice(0, 3)).filter((w) => !overlaps(w.meaning, word.meaning)).map((w) => w.meaning);
+  const others = pick(peers, 40).flatMap((p) => pageOf(p.front)[kind].slice(0, 3)).filter((w) => w.reading !== word.reading && !overlaps(w.meaning, word.meaning)).map((w) => w.meaning);
   return ofKanji(k, `${kind}-mean`, {
     ask: '무슨 뜻일까요?', prompt: furigana(word.front, word.reading), lang: 'ja', big: true, audio: word.reading, ...makeChoices(word.meaning, others),
   }, `{${word.front}/${word.reading}}  ${word.meaning}`, kind === 'kun' ? '훈독 단어' : '음독 단어', word.reading);
@@ -124,7 +125,10 @@ function wordQuestion(k, kind, peers, { word, form } = {}) {
 function sentenceQuestion(k, peers, { sentence, form } = {}) {
   const s = sentence || pick(pageOf(k.front).sentences.slice(0, 6), 1)[0]; // 쉬운 문장이 앞에 있다
   if (!s) return null;
-  return (form || (Math.random() < 0.7 ? 'read' : 'pick')) === 'read' ? readSentence(k, s, peers) : pickInSentence(k, s, peers);
+  // 답이 되는 한자가 문장의 다른 곳에도 있거나, 電話番号처럼 길어서 글자 수가 같은 보기가 모자라면 읽기를 묻는다
+  const blank = (form || (Math.random() < 0.7 ? 'read' : 'pick')) === 'pick' && s.whole.split(s.word).length <= 2;
+  const q = blank && pickInSentence(k, s, peers);
+  return q && q.choices.length === 4 ? q : readSentence(k, s, peers);
 }
 
 /** 외운 정도에 맞춰 문제를 바꾼다. 처음에는 훈음, 익으면 단어, 잘 외우면 문장 속에서 묻는다. */
@@ -405,7 +409,9 @@ async function readingCards(chars, kind) {
   const byKey = new Map((await itemsRepo.sameType(['word'])).filter((w) => w.deck === 'core').map((w) => [`${w.front}:${w.reading}`, w]));
   const seen = new Set();
   const words = chars.flatMap((c) => pageOf(c)[kind].slice(0, 3)).filter((w) => byKey.has(`${w.front}:${w.reading}`) && !seen.has(w.front) && seen.add(w.front));
-  const readings = words.map((w) => w.reading);
+  // 단 하나에는 단어가 몇 개뿐일 때가 있다. 그때는 같은 급수의 다른 단어에서 보기를 빌린다
+  const more = words.length < 12 ? pick(charsAt(stepWith(chars[0]).level), 40).flatMap((c) => pageOf(c)[kind].slice(0, 3)).filter((w) => !seen.has(w.front)) : [];
+  const readings = [...words, ...more].map((w) => w.reading);
   return shuffle(words).map((w) => ({
     id: byKey.get(`${w.front}:${w.reading}`).id, type: 'word', jp: true, front: w.front, answer: w.reading, sub: w.meaning, speech: w.reading, typed: null, pic: null,
     wrongs: pick(near(w.reading, readings), 5),

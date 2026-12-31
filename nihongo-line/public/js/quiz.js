@@ -85,6 +85,7 @@
     App.hush();
     if (ended) return;
     if (!queue.length) { finish(); return; }
+    App.settle(stage);
     const index = queue[0];
     const q = quiz.questions[index];
     if (q.intro && !shown.has(q.intro)) { shown.add(q.intro); intro(q.intro); return; }
@@ -155,6 +156,7 @@
   async function submit(index, answer) {
     if (busy || ended) return;
     busy = true;
+    stage.querySelector('[role=alert]')?.remove(); // 앞서 보내지 못했다는 안내
     let r;
     try {
       r = await App.post(`/api/quiz/${quiz.id}/answers`, { index, answer });
@@ -162,9 +164,8 @@
       busy = false;
       if (ended) return;
       if (quiz.limit && err.status === 409) { finish(); return; }
-      const old = stage.querySelector('[role=alert]');
-      old?.remove();
-      stage.append(el('p', { class: 'alert alert-danger mt-3', role: 'alert' }, err.message));
+      const box = el('p', { class: 'alert alert-danger mt-3', role: 'alert' }, err.message);
+      stage.append(box); box.scrollIntoView({ block: 'nearest' }); // 작은 휴대폰에서는 화면 아래에 생긴다
       return;
     }
     busy = false;
@@ -205,7 +206,13 @@
     onKey = null;
     $('combo').hidden = true;
     let r;
-    try { r = await App.post(`/api/quiz/${quiz.id}/finish`); } catch (err) { stage.replaceChildren(App.alertBox(err.message)); return; }
+    try { r = await App.post(`/api/quiz/${quiz.id}/finish`); } catch (err) {
+      const box = App.alertBox(err.message);
+      // 연결이 잠깐 끊긴 것이면 푼 답은 서버에 남아 있으니 결과만 다시 받는다
+      if (!err.status || err.status >= 500) box.append(el('button', { type: 'button', class: 'btn btn-primary btn-lg', id: 'finish-again', onclick: (e) => { e.currentTarget.disabled = true; ended = false; finish(); } }, '결과 다시 받기'));
+      stage.replaceChildren(box);
+      return;
+    }
     App.chime('clear');
     stage.replaceChildren(resultView(r));
     window.scrollTo(0, 0);

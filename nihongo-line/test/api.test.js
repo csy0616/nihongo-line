@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { app, store } = require('../src/app');
-const { pool } = require('../src/config/db');
+const { pool, withTransaction } = require('../src/config/db');
 
 let base; let server;
 const created = [];
@@ -32,7 +32,7 @@ function client() {
     const res = await request(url);
     const html = await res.text();
     token = html.match(/name="csrf-token" content="([^"]+)"/)?.[1] || token;
-    return { status: res.status, html };
+    return { status: res.status, html, headers: res.headers };
   };
   const form = (url, data) => request(url, { method: 'POST', body: new URLSearchParams({ _csrf: token, ...data }) });
   const api = async (url, data, headers = {}) => {
@@ -117,12 +117,14 @@ test('구간 퀴즈: 틀린 문제를 다시 맞혀야 통과하고, 점수는 �
   const retry = (await send(0, solve(questions[0]))).body;
   assert.equal(retry.correct, true);
   assert.equal(retry.xp, 0);
-  assert.equal((await send(0, solve(questions[0]))).status, 409);
+  const repeat = await send(0, solve(questions[0])); // 답장이 끊겨 같은 답이 또 온 경우
+  assert.deepEqual([repeat.status, repeat.body.correct, repeat.body.xp], [200, true, 0]);
 
   const done = (await c.api(`/api/quiz/${quiz.id}/finish`)).body;
   assert.equal(done.correct, 9);
   assert.equal(done.review.length, 1);
-  assert.equal((await c.api(`/api/quiz/${quiz.id}/finish`)).status, 409);
+  const doneAgain = (await c.api(`/api/quiz/${quiz.id}/finish`)).body;
+  assert.deepEqual([doneAgain.correct, doneAgain.xp], [done.correct, done.xp]); // 경험치는 아래에서 한 번만 는 것을 확인한다
 
   const [[user]] = await pool.query('SELECT * FROM users WHERE id = ?', [c.id]);
   const [[log]] = await pool.query('SELECT * FROM daily_logs WHERE user_id = ?', [c.id]);
@@ -141,8 +143,48 @@ test('같은 답을 동시에 두 번 보내도 한 번만 센다', async () => 
   const { questions } = await stored(quiz.id);
   const payload = { index: 0, answer: solve(questions[0]) };
   const both = await Promise.all([c.api(`/api/quiz/${quiz.id}/answers`, payload), c.api(`/api/quiz/${quiz.id}/answers`, payload)]);
-  assert.deepEqual(both.map((r) => r.status).sort(), [200, 409]);
+  assert.deepEqual(both.map((r) => r.status).sort(), [200, 200]);
+  assert.deepEqual(both.map((r) => r.body.xp > 0).sort(), [false, true]);
   assert.equal((await stored(quiz.id)).correct, 1);
+});
+
+test('실력 측정과 모의시험은 답이나 끝내기가 다시 와도 이어진다', async () => {
+  const c = await guest();
+  const { body: quiz } = await c.api('/api/quiz', { mode: 'exam', source: 'jlpt:5:full' });
+  const send = () => c.api(`/api/quiz/${quiz.id}/answers`, { index: 0, answer: 0 });
+  assert.deepEqual((await send()).body, { recorded: true });
+  assert.deepEqual((await send()).body, { recorded: true });
+  const [one, two] = [await c.api(`/api/quiz/${quiz.id}/finish`), await c.api(`/api/quiz/${quiz.id}/finish`)];
+  assert.deepEqual(two.body.exam, one.body.exam);
+  const [[{ n }]] = await pool.query("SELECT COUNT(*) AS n FROM game_records WHERE user_id = ? AND game = 'jlpt:5'", [c.id]);
+  assert.equal(n, 1);
+});
+
+test('회화 기록과 배운 표시를 동시에 여러 번 보내도 경험치는 한 번만 준다', async () => {
+  const c = await guest();
+  const [[{ slug }]] = await pool.query('SELECT slug FROM dialogues ORDER BY day LIMIT 1');
+  const talks = await Promise.all([1, 2, 3].map(() => c.api(`/api/talk/${slug}/records`, { score: 2 })));
+  assert.ok(talks.every((r) => r.status < 300));
+  assert.equal(talks.filter((r) => r.body.xp > 0).length, 1);
+  const learned = await Promise.all([1, 2, 3, 4].map(() => c.api('/api/learned', { key: '1:learn:kana' })));
+  assert.ok(learned.every((r) => r.status < 300));
+  assert.equal(learned.filter((r) => r.body.xp > 0).length, 1);
+});
+
+test('화면은 저장해 두지 않고, 쓸 때마다 로그인 기간이 늘어난다', async () => {
+  const c = await guest();
+  const res = await c.page('/home');
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  assert.match(res.headers.get('set-cookie'), /nihongo\.sid=.*Expires=/);
+});
+
+test('쓸 수 없는 글자에는 획순 링크가 없고, 드문 한자도 퀴즈가 열린다', async () => {
+  const c = await guest();
+  const html = async (url) => (await c.page(url)).html;
+  assert.match(await html('/day/1'), /write\/day\/1\?type=kana/);
+  assert.doesNotMatch(await html('/day/6'), /write\/day\/6\?type=kana/);
+  assert.doesNotMatch(await html(`/kanji/${encodeURIComponent('𠮟')}`), /write\/char/);
+  assert.equal((await c.page(`/quiz?mode=set&source=char:${encodeURIComponent('𠮟')}`)).status, 200);
 });
 
 test('다른 사람의 퀴즈에는 답할 수 없다', async () => {
@@ -205,7 +247,30 @@ test('스피드 퀴즈: 시간이 지난 답은 받지 않는다', async () => {
   await c.api(`/api/quiz/${quiz.id}/answers`, { index: 0, answer: solve(questions[0]) });
   await pool.query('UPDATE quiz_sessions SET created_at = created_at - INTERVAL 2 MINUTE WHERE id = ?', [quiz.id]);
   assert.equal((await c.api(`/api/quiz/${quiz.id}/answers`, { index: 1, answer: 0 })).status, 409);
-  assert.equal((await c.api(`/api/quiz/${quiz.id}/finish`)).body.correct, 1);
+  const [one, two] = [(await c.api(`/api/quiz/${quiz.id}/finish`)).body, (await c.api(`/api/quiz/${quiz.id}/finish`)).body];
+  assert.deepEqual([one.correct, one.previousBest, one.xp], [1, null, two.xp]);
+  assert.equal(two.previousBest, null);
+});
+
+test('긴 단어의 문장 문제와 단어가 적은 단의 게임에도 보기가 모자라지 않는다', async () => {
+  const c = await guest();
+  for (let i = 0; i < 4; i += 1) {
+    const { questions } = (await c.api('/api/quiz', { mode: 'set', source: 'dojo:27:sentence' })).body; // 電話番号
+    assert.ok(questions.every((q) => q.choices.length === 4));
+  }
+  const { html } = await c.page('/games/play/boss?deck=dojo:194');
+  const { cards } = JSON.parse(html.match(/id="data">([\s\S]*?)<\/script>/)[1]);
+  assert.ok(cards.length && cards.every((x) => x.wrongs.length >= 3));
+});
+
+test('내 노래의 가사를 잘못 고치면 적은 글을 그대로 다시 보여 준다', async () => {
+  const c = await guest();
+  const { headers } = await c.form('/songs', { title: 't', artist: '', url: '', lyrics: '夢ならば' });
+  const res = await c.form(`${headers.get('location')}/lyrics`, { lyrics: '한글만 적었어요' });
+  const html = await res.text();
+  assert.equal(res.status, 400);
+  assert.match(html, /일본어 가사가 보이지 않아요/);
+  assert.match(html, />한글만 적었어요<\/textarea>/);
 });
 
 /** 주제 퀴즈를 모두 맞힌다 */
@@ -551,4 +616,34 @@ test('시험에 잘 나오는 한자는 묶음을 마치면 다음 묶음으로 
   const exam = (await c.api('/api/quiz', { mode: 'set', source: 'hot:n1:test' })).body;
   assert.equal(exam.questions.length, 20);
   for (const source of ['hot:n4:26', 'hot:n4:0', 'hot:n6:1', 'hot:x', 'drill:h6:kun']) assert.equal((await c.api('/api/quiz', { mode: 'set', source })).status, 404, source);
+});
+
+test('지난 세션을 지우다 DB 오류가 나도 서버가 꺼지지 않는다', async (t) => {
+  const log = t.mock.method(console, 'error', () => {});
+  t.mock.method(store, 'query', async () => { throw Object.assign(new Error('꺼진 DB'), { code: 'ECONNREFUSED' }); });
+  await store.clearExpiredSessions(); // 시계가 부르는 함수라 오류를 던지면 받을 곳이 없다
+  assert.match(String(log.mock.calls[0].arguments), /ECONNREFUSED/);
+});
+
+test('교착으로 취소된 저장은 다시 하고, 연결이 끊기면 처음 오류를 알린 뒤 다음 저장은 이어진다', async () => {
+  let tries = 0;
+  assert.equal(await withTransaction(async () => {
+    tries += 1;
+    if (tries < 3) throw Object.assign(new Error('교착'), { code: 'ER_LOCK_DEADLOCK' });
+    return tries;
+  }), 3);
+  await assert.rejects(withTransaction((conn) => conn.query('KILL CONNECTION_ID()').catch(() => {}).then(() => conn.query('SELECT 1')).catch(() => { throw new Error('처음 오류'); })), /처음 오류/);
+  assert.equal(await withTransaction(async (conn) => (await conn.query('SELECT 1 AS n'))[0][0].n), 1);
+});
+
+test('토큰이 맞지 않으면 화면과 쿠키에 맞는 방법을 알려 준다', async () => {
+  const c = await guest();
+  const bad = { 'x-csrf-token': 'old' };
+  assert.match((await c.api('/api/learned', { key: '1:learn:kana' }, bad)).body.error, /새로고침한 뒤/);
+  const old = await c.form('/plan', { _csrf: 'old' }); // 이 화면에서 새로고침하면 예전 토큰을 또 보낸다
+  assert.equal(old.status, 403);
+  assert.match(await old.text(), /이전 화면으로 돌아가/);
+  const blocked = await fetch(`${base}/guest`, { method: 'POST' });
+  assert.equal(blocked.status, 403);
+  assert.match(await blocked.text(), /쿠키를 허용했는지/);
 });

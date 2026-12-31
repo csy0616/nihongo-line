@@ -30,12 +30,12 @@ App.pic = (name, className) => { const img = basePic(name, className); img.src =
 
 App.post = async (url, body = {}) => {
   const r = await server.handle('POST', url, JSON.parse(JSON.stringify(body)));
-  if (r.status >= 400) throw new Error(r.json?.error || '요청을 처리하지 못했어요.');
+  if (r.status >= 400) throw Object.assign(new Error(r.json?.error || '요청을 처리하지 못했어요.'), { status: r.status });
   return r.json;
 };
 
 const Nav = (() => {
-  let current = '/'; let life = {}; let off = []; let turn = 0;
+  let current = '/'; let life = {}; let off = []; let turn = 0; let halted = false;
   const listen = (target) => (type, fn, opts) => { target.addEventListener(type, fn, opts); off.push(() => target.removeEventListener(type, fn, opts)); };
 
   function paint(html, { top, hash }) {
@@ -62,10 +62,11 @@ const Nav = (() => {
   }
 
   async function open(method, url, body, { mode = 'push', top = 0 } = {}) {
+    if (halted) return;
     turn += 1; const mine = turn;
     let address = url; let r = await busy(/song|sing|lyrics/.test(url) ? '가사를 분석하고 있어요. 처음 한 번은 조금 걸려요.' : '잠깐만요.', server.handle(method, address, body));
     for (let i = 0; r.redirect && i < 5; i += 1) { address = r.redirect; r = await busy('잠깐만요.', server.handle('GET', address.split('#')[0])); }
-    if (mine !== turn) return;
+    if (halted || mine !== turn) return;
     const [path, hash] = address.split('#');
     if (mode === 'push') { history.replaceState({ ...history.state, top: window.scrollY }, ''); if (path !== current || method === 'POST') history.pushState({ url: path, top: 0 }, ''); }
     if (mode === 'replace') history.replaceState({ url: path, top: 0 }, '');
@@ -78,7 +79,9 @@ const Nav = (() => {
   };
   const reload = () => open('GET', current, {}, { mode: 'stay' });
   window.addEventListener('popstate', (e) => { if (e.state?.url) open('GET', e.state.url, {}, { mode: 'stay', top: e.state.top || 0 }); });
-  return { go, reload, open, here: () => current };
+  /** 다른 창이 이어받으면 멈춘다. 뒤로 가기로 다시 살아나면 그때부터 한 것이 저장되지 않는다. */
+  const halt = () => { halted = true; life.on = false; off.forEach((fn) => fn()); off = []; };
+  return { go, reload, open, halt, here: () => current };
 })();
 
 document.addEventListener('click', (e) => {
@@ -89,12 +92,19 @@ document.addEventListener('click', (e) => {
   if (href.startsWith('#')) { $(href.slice(1))?.scrollIntoView({ behavior: App.calm ? 'auto' : 'smooth' }); return; }
   Nav.go(href);
 });
+// 가운데 단추로 눌러도 새 탭 대신 이 화면에서 연다. 두 탭에서 열면 기록이 엉킨다
+document.addEventListener('auxclick', (e) => {
+  const href = e.target.closest('a[href]')?.getAttribute('href');
+  if (e.button !== 1 || !href || /^(https?|blob):/.test(href)) return;
+  e.preventDefault(); if (!href.startsWith('#')) Nav.go(href);
+});
+const sending = new WeakSet(); // 두 번 눌러도 한 번만 보낸다
 document.addEventListener('submit', (e) => {
   if (e.defaultPrevented) return;
   e.preventDefault();
-  const form = e.target; const data = Object.fromEntries(new FormData(form, e.submitter)); const action = form.getAttribute('action') || Nav.here().split('?')[0];
+  const form = e.target; if (sending.has(form)) return; const data = Object.fromEntries(new FormData(form, e.submitter)); const action = form.getAttribute('action') || Nav.here().split('?')[0];
   document.activeElement?.blur();
-  if (form.method === 'post') Nav.open('POST', action, data); else Nav.go(`${action}?${new URLSearchParams(data)}`);
+  if (form.method === 'post') { sending.add(form); Nav.open('POST', action, data).finally(() => sending.delete(form)); } else Nav.go(`${action}?${new URLSearchParams(data)}`);
 });
 
 /* 백업과 설정 화면이 쓰는 기능 */
@@ -111,7 +121,7 @@ const Phone = {
   async restore(input) { const file = store.check(await fileOf(input)); return { xp: file.tables.users[0].xp, at: file.savedAt, apply: async () => { await store.load(file); await store.put('savedAt', Date.now()); window.location.reload(); } }; },
   async personal(input) {
     const list = await fileOf(input);
-    if (!Array.isArray(list) || !list.length || list.some((r) => !['word', 'kanji'].includes(r?.type) || typeof r.front !== 'string' || typeof r.meaning !== 'string')) throw new Error('단어 파일이 아니에요.');
+    if (!Array.isArray(list) || !list.length || list.some((r) => !['word', 'kanji'].includes(r?.type) || typeof r.front !== 'string' || typeof r.meaning !== 'string' || (r.reading != null && typeof r.reading !== 'string'))) throw new Error('단어 파일이 아니에요.');
     await store.flush(); await store.put('personal', list); window.location.reload();
   },
   async wipe() { await store.wipe(); window.location.reload(); },
@@ -138,11 +148,15 @@ async function serviceWorker() {
 
 /** 두 곳에서 동시에 열면 기록이 서로 덮어써진다. 나중에 연 쪽만 쓰게 한다. */
 function holdLock() {
-  if (!navigator.locks) return;
-  navigator.locks.request('nihongo-line', { steal: true }, () => new Promise(() => {})).catch(() => {
-    store.freeze(); $('head').replaceChildren();
+  const stop = () => {
+    store.freeze(); Nav.halt(); $('head').replaceChildren();
     $('main').replaceChildren(el('div', { class: 'splash' }, App.nori('sad'), el('p', {}, '다른 창에서 이어서 하고 있어요.'), el('button', { type: 'button', class: 'btn btn-primary', onclick: () => window.location.reload() }, '여기서 하기')));
-  });
+  };
+  if (navigator.locks) { navigator.locks.request('nihongo-line', { steal: true }, () => new Promise(() => {})).catch(stop); return; }
+  // http://192.168.…처럼 https가 아닌 주소에는 잠금 기능이 없다. 새로 연 탭이 먼저 연 탭에 알린다
+  if (!window.BroadcastChannel) return;
+  const line = new BroadcastChannel('nihongo-line');
+  line.onmessage = stop; line.postMessage('opened');
 }
 
 const grab = async (name, kind = 'json') => { const r = await fetch(name); if (!r.ok) throw new Error(name); return r[kind](); };

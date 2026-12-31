@@ -200,7 +200,7 @@ flowchart LR
 
 ## <img width="20" alt="" src="nihongo-line/docs/icons/rocket.svg" /> 실행 방법
 
-Node.js 20.12 이상과 MySQL 8이 필요합니다. 데이터베이스와 `.env` 준비는 [nihongo-line/README.md](nihongo-line/README.md)를 따라 주세요.
+Node.js 22 이상과 MySQL 8이 필요합니다. 데이터베이스와 `.env` 준비는 [nihongo-line/README.md](nihongo-line/README.md)를 따라 주세요.
 
 ```bash
 cd nihongo-line

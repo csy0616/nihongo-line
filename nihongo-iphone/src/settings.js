@@ -33,5 +33,7 @@
     if (s.app) { $('offline-app').textContent = '앱을 모두 받았어요. 인터넷 없이도 열려요.'; $('offline-app').className = 'is-ok'; }
     if (s.dict) { $('offline-dict').textContent = '가사 사전도 받았어요.'; $('offline-dict').className = 'is-ok mb-0'; }
   };
+  // http://192.168.…처럼 https가 아닌 주소에서는 앱을 받아 둘 수 없다
+  if (!('serviceWorker' in navigator)) { $('offline-app').textContent = '이 주소에서는 인터넷 없이 열 수 없어요. https로 시작하는 주소에서 열어 주세요.'; $('offline-dict').hidden = true; }
   paint(Phone.offline()); document.addEventListener('offline-state', (e) => paint(e.detail));
 })();

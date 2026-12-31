@@ -1,4 +1,4 @@
-<form method="post" action="<%= action %>" class="lyrics-form"><input type="hidden" name="_csrf" value="<%= csrf %>">
+<form method="post" action="<%= action %>#lyrics" class="lyrics-form"><input type="hidden" name="_csrf" value="<%= csrf %>">
   <label class="form-label" for="lyrics-text">일본어 가사</label>
   <textarea class="form-control" id="lyrics-text" name="lyrics" rows="8" maxlength="5000" lang="ja" required placeholder="일본어 가사 한 줄&#10;그 아래에 한국어 해석 (없어도 돼요)"><%= value %></textarea>
   <p class="small">일본어 줄 아래에 한국어 해석을 함께 붙여 넣으면 줄마다 짝지어 보여 줘요. 특별하게 읽는 말은 <span lang="ja">運命(さだめ)</span>처럼 괄호로 적으면 그대로 따라요. <span lang="en">[00:12.34]</span>처럼 시각이 붙은 가사(LRC)를 넣으면 따라 부르기 박자까지 저절로 맞아요.</p>

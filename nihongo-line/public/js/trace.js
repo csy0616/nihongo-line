@@ -90,7 +90,7 @@
       message.textContent = '다 썼어요!';
       node.classList.add('is-complete');
       App.chime('right');
-      setTimeout(() => (guided ? write(false) : ask()), 800);
+      setTimeout(() => { if (node.isConnected) (guided ? write(false) : ask()); }, 800); // 그 사이 다른 단계로 갔으면 그대로 둔다
     };
     node.addEventListener('pointerup', release);
     node.addEventListener('pointercancel', () => { points = null; live.setAttribute('points', ''); });

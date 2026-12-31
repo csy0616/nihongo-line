@@ -1,6 +1,6 @@
 /* 학습 데이터를 DB에 넣는다. item_key로 덮어쓰므로 사용자의 학습 기록은 유지된다. */
 const { pool, withTransaction } = require('../src/config/db');
-const { loadCore, loadPersonal } = require('../src/services/content');
+const { loadCore, loadPersonal, RENAMED } = require('../src/services/content');
 
 const CHUNK = 1000; // 한 번에 넣는 줄 수. 만 줄을 한꺼번에 보내면 작은 서버에서 거절될 수 있다
 
@@ -26,6 +26,10 @@ async function seedCore() {
        ON DUPLICATE KEY UPDATE name = VALUES(name), reading = VALUES(reading), romaji = VALUES(romaji), theme = VALUES(theme), grade = VALUES(grade)`,
       [stations.map((s) => [s.day, s.name, s.reading, s.romaji, s.theme, s.grade])],
     );
+    for (const [from, to] of Object.entries(RENAMED)) {
+      await conn.query('UPDATE IGNORE items SET item_key = ? WHERE item_key = ?', [to, from]);
+      await conn.query('UPDATE notes SET item_key = ? WHERE item_key = ?', [to, from]);
+    }
     await saveItems(conn, items, 'core');
     await conn.query(
       `INSERT INTO dialogues (slug, day, title, place, intro, turns) VALUES ?

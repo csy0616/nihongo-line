@@ -42,7 +42,7 @@ const Play = (() => {
     const best = !data.stage && score > data.best && score > 0;
     if (won) { App.chime('clear'); App.confetti(); }
     $('hearts').hidden = true;
-    const title = data.stage ? (r?.stars ? '이 판을 깼어요!' : '아쉬워요, 한 번 더 해 볼까요?') : best ? '최고 기록이에요!' : '잘했어요!';
+    const title = data.stage ? (r?.stars ? '이 판을 깼어요!' : '아쉬워요, 한 번 더 해 볼까요?') : best ? '최고 기록이에요!' : won || score > 0 ? '잘했어요!' : '아쉬워요, 한 번 더 해 볼까요?';
     $('game').replaceChildren(el('section', { class: 'result' }, App.nori(won || best ? 'wow' : 'sad'), el('h2', {}, title),
       data.stage ? el('p', { class: 'big-stars', role: 'img', 'aria-label': `별 ${r?.stars || 0}개` }, ...[1, 2, 3].map((n) => el('i', { class: n <= (r?.stars || 0) ? 'on' : '' }))) : el('p', { class: 'result-main' }, String(score), el('small', {}, '점')),
       el('p', {}, problem || `${r.total}개 중 ${r.correct}개를 한 번에 맞혔어요. 경험치 +${r.xp}`),

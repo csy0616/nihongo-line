@@ -31,7 +31,7 @@
     const old = e.target.querySelector('[role=alert]');
     old?.remove();
     if (!picked.length || picked.join(',').length > 34) {
-      e.target.append(el('p', { role: 'alert', class: 'mt-2' }, picked.length ? '한 번에 다섯 개 정도까지만 골라 주세요.' : '하나 이상 골라 주세요.'));
+      e.target.append(el('p', { role: 'alert', class: 'mt-2' }, picked.length ? '고른 모양이 너무 많아요. 몇 개만 빼 주세요.' : '하나 이상 골라 주세요.'));
       return;
     }
     window.location.href = `/quiz?mode=set&source=conj:${picked.join(',')}`;

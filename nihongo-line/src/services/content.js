@@ -301,4 +301,7 @@ function loadPersonal() {
     .filter((item) => ['word', 'kanji'].includes(item.type) && !seen.has(item.key) && seen.add(item.key));
 }
 
-module.exports = { lines, loadBlocks, loadCore, loadPersonal, loadSentences, loadTopics, loadSongs, loadJlpt, loadPhrases, THEME_DAYS };
+// 표기를 고친 단어의 옛 열쇠와 새 열쇠. 열쇠를 먼저 바꿔야 지웠다 새로 넣지 않아 학습 기록이 이어진다
+const RENAMED = { 'core:word:レクリェーション:レクリェーション': 'core:word:レクリエーション:レクリエーション' };
+
+module.exports = { lines, loadBlocks, loadCore, loadPersonal, loadSentences, loadTopics, loadSongs, loadJlpt, loadPhrases, THEME_DAYS, RENAMED };
