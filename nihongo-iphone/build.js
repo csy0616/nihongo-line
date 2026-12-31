@@ -1,12 +1,13 @@
-/* 원래 앱(nihongo-line)의 코드와 자료로 서버 없이 도는 아이폰판을 만든다.
+/* 원래 앱(nihongo-line)의 코드와 자료로 서버 없이 폰과 태블릿에서 도는 판을 만든다.
    node build.js [원래 앱 폴더]  →  site/ 폴더. 원래 앱의 파일은 읽기만 하고 고치지 않는다. */
 const fs = require('fs'); const path = require('path'); const crypto = require('crypto');
 const esbuild = require('esbuild'); const initSqlJs = require('sql.js');
 
-const HERE = __dirname; const APP = path.resolve(process.argv[2] || path.join(HERE, '..', 'nihongo-line')); const OUT = path.join(HERE, 'site');
+const HERE = __dirname; const APP = fs.realpathSync(path.resolve(process.argv[2] || path.join(HERE, '..', 'nihongo-line'))); const OUT = path.join(HERE, 'site');
+if (!fs.existsSync(path.join(APP, 'node_modules/ejs'))) { console.error('nihongo-line 폴더에서 npm install을 먼저 실행해 주세요.'); process.exit(1); }
 const ejs = require(path.join(APP, 'node_modules/ejs'));
 const { version } = require('./package.json');
-const read = (...p) => fs.readFileSync(path.join(...p), 'utf8');
+const read = (...p) => fs.readFileSync(path.join(...p), 'utf8').replace(/\r\n/g, '\n'); // 윈도우에서 받은 파일은 줄바꿈이 다르다
 /** 바꿀 곳이 원래 코드에 꼭 한 번 있는지 확인하고 바꾼다. 원래 앱이 달라지면 여기서 멈춘다. */
 const swap = (text, pairs, name) => pairs.reduce((t, [a, b]) => { if (t.split(a).length !== 2) throw new Error(`${name}에서 바꿀 곳을 찾지 못했어요: ${a}`); return t.replace(a, () => b); }, text);
 
@@ -22,7 +23,7 @@ function views() {
       ['<div class="topbar-side"><a class="btn btn-light btn-sm" href="/login">로그인</a></div>', '<div class="topbar-side"><a class="btn btn-light btn-sm" href="/">처음으로</a></div>'],
     ], 'nav.ejs').replace('<li><a class="dropdown-item" href="/settings">백업과 설정</a></li>\n', '');
   };
-  const landing = (t) => swap(t, [['가입 없이 출발하기', '출발하기'], ['기록을 저장하려면 <a href="/signup">회원가입</a>, 계정이 있으면 <a href="/login">로그인</a>', '기록은 이 폰 안에만 저장돼요. 백업이 있으면 출발한 뒤 "백업과 설정"에서 불러오세요.']], 'landing.ejs');
+  const landing = (t) => swap(t, [['가입 없이 출발하기', '출발하기'], ['기록을 저장하려면 <a href="/signup">회원가입</a>, 계정이 있으면 <a href="/login">로그인</a>', '기록은 이 기기 안에만 저장돼요. 백업이 있으면 출발한 뒤 "백업과 설정"에서 불러오세요.']], 'landing.ejs');
   for (const dir of ['partials', 'pages']) {
     const names = new Set([...fs.readdirSync(path.join(APP, 'views', dir)), ...fs.readdirSync(path.join(own, dir))]);
     for (const f of names) {
@@ -51,7 +52,9 @@ const SHIMS = {
   fs: `const files = () => globalThis.__files; const name = (p) => p.split('/').pop();
     module.exports = { readFileSync: (p) => (p.includes('/personal') ? JSON.stringify(files().personal) : files().core[name(p)]), existsSync: () => true, readdirSync: () => (files().personal.length ? ['personal.json'] : []) };`,
   path: `const join = (...p) => { const out = []; for (const s of p.join('/').split('/')) { if (s === '..') out.pop(); else if (s && s !== '.') out.push(s); } return '/' + out.join('/'); }; module.exports = { join };`,
-  crypto: 'module.exports = { randomUUID: () => globalThis.crypto.randomUUID() };',
+  // 브라우저의 randomUUID는 https나 localhost에서만 있다. 같은 와이파이의 폰(http://192.168.…)에서도 되게 직접 만든다
+  crypto: `const hex = (n) => [...globalThis.crypto.getRandomValues(new Uint8Array(n))].map((x) => x.toString(16).padStart(2, '0')).join('');
+    module.exports = { randomUUID: () => [hex(4), hex(2), hex(2), hex(2), hex(6)].join('-') };`,
 };
 const plugin = { name: 'phone', setup(b) {
   const src = path.join(APP, 'src');
@@ -75,21 +78,35 @@ const plugin = { name: 'phone', setup(b) {
 function screens() {
   const js = path.join(APP, 'public/js');
   const mic = (t) => {
-    // 홈 화면 앱의 음성 인식은 최신 iOS에서 자주 멈춘다(WebKit 321436). 키보드의 마이크로 대신한다
+    // 홈 화면 앱의 음성 인식은 최신 iOS에서 자주 멈춘다(WebKit 321436). 아이폰과 아이패드에서는 키보드의 마이크로 대신한다
     const from = t.indexOf('  function mic(q) {'); const to = t.indexOf('  function finish() {');
     if (from < 0 || to < 0) throw new Error('answer.js의 mic을 찾지 못했어요');
     return `${t.slice(0, from)}  function mic(q) {
     const out = el('p', { class: 'heard-text', 'aria-live': 'polite' });
     const input = el('input', { class: 'form-control', lang: 'ja', placeholder: '日本語で', 'aria-label': '일본어로 말하거나 쓰기', autocomplete: 'off', autocapitalize: 'off' });
-    input.addEventListener('input', () => {
+    const compare = () => {
       if (clean(input.value).length < 2) { out.textContent = ''; return; }
       const best = Math.max(...q.answers.flatMap((parts) => [joined(parts), parts[0].jp, parts[0].jp + parts[1].jp]).map((x) => likeness(clean(input.value), clean(x))));
       out.textContent = best >= 0.6 ? '예시와 거의 같아요!' : '예시와 달라도 뜻이 통하면 돼요.';
-    });
-    return [el('div', { class: 'dictate' }, input, el('small', {}, '일본어 키보드의 마이크 버튼을 누르고 말하면 글로 바뀌어요.'), out)];
+    };
+    input.addEventListener('input', compare);
+    const byKeyboard = '일본어 키보드의 마이크 버튼을 누르고 말하면 글로 바뀌어요.';
+    if (Phone.ios || !Recognition) return [el('div', { class: 'dictate' }, input, el('small', {}, byKeyboard), out)];
+    const b = el('button', { type: 'button', class: 'btn btn-light', onclick: () => {
+      heardStop?.(); window.speechSynthesis?.cancel();
+      const r = new Recognition(); r.lang = 'ja-JP'; // 안드로이드는 듣는 도중의 글을 겹쳐서 주기도 한다. 다 들은 것만 받는다
+      const end = () => { heardStop = null; b.textContent = '다시 말하기'; };
+      b.textContent = '듣고 있어요'; out.textContent = '';
+      r.onresult = (e) => { input.value = e.results[0][0].transcript; compare(); };
+      r.onerror = (e) => { out.textContent = e.error === 'not-allowed' ? '마이크를 허용하면 말한 것이 글로 보여요.' : e.error === 'no-speech' ? '잘 안 들렸어요. 한 번 더 말해 보세요.' : \`지금은 마이크를 쓸 수 없어요. \${byKeyboard}\`; };
+      r.onend = end;
+      heardStop = () => { r.onend = null; r.onresult = null; r.onerror = null; r.abort(); end(); };
+      try { r.start(); } catch { heardStop(); }
+    } }, '마이크로 말하기');
+    return [b, el('div', { class: 'dictate' }, input, out)];
   }
 
-${t.slice(to)}`.replace('  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;\n', '');
+${t.slice(to)}`;
   };
   const source = (s) => (s === 'settings' ? read(HERE, 'src/settings.js') : s === 'answer' ? mic(read(js, 'answer.js')) : read(js, `${s}.js`))
     .replace(/window\.location\.href = ([^;]+);/g, 'Nav.go($1);').replace(/window\.location\.reload\(\)/g, 'Nav.reload()')
@@ -160,7 +177,7 @@ async function content() {
   copy(path.join(APP, 'data/strokes/strokes.json'), 'strokes.json');
   write('pics.json', JSON.stringify(Object.fromEntries(fs.readdirSync(path.join(APP, 'public/img/pic')).filter((f) => f.endsWith('.svg')).map((f) => [f.slice(0, -4), read(APP, 'public/img/pic', f)]))));
   for (const f of fs.readdirSync(path.join(HERE, 'fonts'))) copy(path.join(HERE, 'fonts', f), f);
-  write('manifest.webmanifest', JSON.stringify({ name: '니혼고선', short_name: '니혼고선', lang: 'ko', start_url: './', scope: './', display: 'standalone', orientation: 'portrait', background_color: '#eef8ff', theme_color: '#2369d8', icons: [192, 512].map((n) => ({ src: `icon-${n}.png`, sizes: `${n}x${n}`, type: 'image/png' })) }));
+  write('manifest.webmanifest', JSON.stringify({ name: '니혼고선', short_name: '니혼고선', lang: 'ko', start_url: './', scope: './', display: 'standalone', background_color: '#eef8ff', theme_color: '#2369d8', icons: [[192, 'any'], [512, 'any'], [512, 'maskable']].map(([n, purpose]) => ({ src: `icon-${n}.png`, sizes: `${n}x${n}`, type: 'image/png', purpose })) }));
   copy(path.join(HERE, 'src/licenses.txt'), 'licenses.txt');
 
   const files = fs.readdirSync(OUT).filter((f) => f !== 'dict').sort();

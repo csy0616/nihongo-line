@@ -43,6 +43,7 @@ async function check(user, itemId, choice) {
   if (!item || typeof choice !== 'string') throw new HttpError(404, '없는 항목이에요.');
   const correct = choice === item.meaning;
   return withTransaction(async (conn) => {
+    await conn.query('SELECT id FROM users WHERE id = ? FOR UPDATE', [user.id]);
     const due = await saveReview(conn, user.id, item.id, correct);
     const xp = correct && due ? CHECK_XP : 0;
     await recordStudy(conn, user.id, { xp, answers: 1, correct: correct ? 1 : 0 });

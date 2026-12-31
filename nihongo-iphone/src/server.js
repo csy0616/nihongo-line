@@ -10,6 +10,7 @@ const { levelOf, visibleStreak } = require('@app/services/progress');
 const study = require('@app/services/study');
 const templates = require('virtual:views');
 const store = require('./store');
+const device = require('./device');
 
 const { LEVELS, levelName, gradeName } = levels;
 const globals = {
@@ -31,7 +32,7 @@ local.post('/guest', async (req, res) => {
 local.get('/settings', async (req, res) => {
   if (!req.user) return res.redirect('/');
   const [saved, personal] = await Promise.all([store.get('savedAt'), store.get('personal')]);
-  return res.render('pages/settings', { title: '백업과 설정', savedAt: saved ? new Date(saved) : null, personal: personal?.length || 0, version: __VERSION__ });
+  return res.render('pages/settings', { title: '백업과 설정', savedAt: saved ? new Date(saved) : null, personal: personal?.length || 0, device: device.kind, version: __VERSION__ });
 });
 local.get('/rank', (req, res) => res.redirect('/stats'));
 const api = require('@app/routes/api'); const pages = require('@app/routes/pages');

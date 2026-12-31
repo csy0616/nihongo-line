@@ -11,7 +11,7 @@ const App = (() => {
         body: JSON.stringify(body),
       });
     } catch {
-      throw new Error('서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요.');
+      throw new Error('서버에 연결할 수 없어요. 앱이 켜져 있는지, 인터넷이 되는지 확인해 주세요.');
     }
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw Object.assign(new Error(json.error || '요청을 처리하지 못했어요.'), { status: res.status });
@@ -96,7 +96,7 @@ const App = (() => {
     if (!synth) return resolve(false);
     if (findVoice()) return resolve(true);
     const timer = setTimeout(() => resolve(Boolean(findVoice())), 800);
-    synth.addEventListener('voiceschanged', () => { if (findVoice()) { clearTimeout(timer); resolve(true); } });
+    synth.addEventListener?.('voiceschanged', () => { if (findVoice()) { clearTimeout(timer); resolve(true); } });
     return undefined;
   });
   function say(text) {
@@ -137,9 +137,19 @@ const App = (() => {
     if (!b) return;
     const on = b.getAttribute('aria-pressed') !== 'true';
     b.setAttribute('aria-pressed', on);
-    try { await post('/api/wordbook/star', { itemId: Number(b.dataset.star), on }); } catch { b.setAttribute('aria-pressed', !on); }
+    try { await App.post('/api/wordbook/star', { itemId: Number(b.dataset.star), on }); } catch { b.setAttribute('aria-pressed', !on); }
   });
   const star = (itemId, on, label = '즐겨찾기') => el('button', { type: 'button', class: 'star', 'data-star': itemId, 'aria-pressed': String(Boolean(on)), 'aria-label': label });
+
+  /* 보낸 뒤 화면이 바뀌기 전에 또 누르면 두 번 저장된다(가사 분석은 처음에 몇 초 걸린다). 한 번만 보낸다 */
+  const sent = new WeakSet();
+  document.addEventListener('submit', (e) => {
+    const form = e.target;
+    if (e.defaultPrevented || form.method !== 'post') return;
+    if (sent.has(form)) { e.preventDefault(); return; }
+    sent.add(form);
+    setTimeout(() => sent.delete(form), 10000);
+  });
 
   /* 효과음: 역 안내음 같은 짧은 음 */
   let audio;
@@ -192,5 +202,8 @@ const App = (() => {
   const alertBox = (message, href = '/home', label = '노선도로 가기') => el('div', { class: 'result' }, nori('sad'),
     el('p', { role: 'alert' }, message), el('a', { class: 'btn btn-primary', href }, label));
 
-  return { star, paintPrefs, data, post, el, say, sayScript, hush, voiceReady, chime, shuffle, alertBox, nori, confetti, pic, calm };
+  /** 새로 그린 화면을 잠깐 못 누르게 한다. 빠르게 두 번 누를 때 두 번째가 다음 문제의 답이 되지 않게 한다. */
+  const settle = (node) => { node.style.pointerEvents = 'none'; setTimeout(() => { node.style.pointerEvents = ''; }, 300); };
+
+  return { settle, star, paintPrefs, data, post, el, say, sayScript, hush, voiceReady, chime, shuffle, alertBox, nori, confetti, pic, calm };
 })();

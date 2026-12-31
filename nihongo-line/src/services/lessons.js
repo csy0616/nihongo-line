@@ -78,6 +78,7 @@ async function markLearned(user, key) {
   if (set) await setExists(user, set);
   const at = [user.id, Number(day || 0), lesson || set];
   return withTransaction(async (conn) => {
+    await conn.query('SELECT id FROM users WHERE id = ? FOR UPDATE', [user.id]);
     const [[before]] = await conn.query('SELECT cleared_at FROM segment_clears WHERE user_id = ? AND day = ? AND segment = ? FOR UPDATE', at);
     if (before) return { xp: 0 };
     await conn.query('INSERT IGNORE INTO segment_clears (user_id, day, segment, cleared_at) VALUES (?, ?, ?, ?)', [...at, new Date()]);

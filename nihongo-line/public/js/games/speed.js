@@ -19,6 +19,7 @@ Games.speed = (root, cards) => {
     if (Play.isOver()) return;
     if (!queue.length) { if (stage) { Play.finish(true); return; } queue = App.shuffle(cards); }
     const card = queue.pop();
+    App.settle(area);
     area.replaceChildren(Play.face(card), Play.choices(card, (ok) => {
       n += 1;
       if (ok) Play.hit(card); else Play.miss(card, { heart: false });

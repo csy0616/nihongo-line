@@ -12,8 +12,8 @@ const lyrics = require('../src/services/lyrics');
 const { runsOf } = require('../src/shared/paint');
 
 /** 형태소 사전이 문맥과 다르게 읽는 말. 이어진 한자가 똑같을 때만 적어 둔 읽기를 따른다. */
-const FIX = new Map(fs.readFileSync(path.join(__dirname, '../data/core/jlpt-readings.txt'), 'utf8').split('\n').filter((l) => l && !l.startsWith('#')).map((l) => l.split('=')));
-const given = (text) => text.replace(/[一-龯々]+/g, (run) => (FIX.has(run) ? (FIX.get(run).includes('(') ? FIX.get(run) : `${run}(${FIX.get(run)})`) : run)).replace(/行って/g, '行(い)って').replace(/(?<!いつ)(の|い)間(?=[はに、怠])/g, '$1間(あいだ)').replace(/(希望|管理職)の方(?=は)/g, '$1の方(かた)').replace(/店に行/g, '店(みせ)に行').replace(/開(き|く)(?=ます|から)/g, '開(あ)$1');
+const FIX = new Map(fs.readFileSync(path.join(__dirname, '../data/core/jlpt-readings.txt'), 'utf8').split(/\r?\n/).filter((l) => l && !l.startsWith('#')).map((l) => l.split('=')));
+const given = (text) => text.replace(/[一-龯々]+/g, (run) => (FIX.has(run) ? (FIX.get(run).includes('(') ? FIX.get(run) : `${run}(${FIX.get(run)})`) : run)).replace(/行って/g, '行(い)って').replace(/(?<!いつ)(の|い)間(?=[はに、怠])/g, '$1間(あいだ)').replace(/(希望の|管理職の|学生の|お持ちの|入会した)方(?=は)/g, '$1方(かた)').replace(/正しくない/g, '正(ただ)しくない').replace(/店に行/g, '店(みせ)に行').replace(/開(き|く)(?=ます|から)/g, '開(あ)$1');
 const soundOf = (chunks) => chunks.map((c) => (c.mark === undefined ? ` ${c.sound}` : c.latin ? ` ${c.mark}` : c.mark)).join('').replace(/\s+/g, ' ').replace(/([「『(（])\s/g, '$1').replace(/。/g, '.').replace(/、/g, ',').replace(/？/g, '?').trim();
 
 (async () => {

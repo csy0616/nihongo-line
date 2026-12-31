@@ -1,4 +1,4 @@
-/* 아이폰 크기의 화면에서 눌러 보는 시험. node test/run.js [playwright 경로] [작업 이름,...] */
+/* 휴대폰과 태블릿 크기의 화면에서 눌러 보는 시험. node test/run.js [playwright 경로] [작업 이름,...] */
 const { chromium } = require(process.argv[2] || 'playwright'); const fs = require('fs'); const L = require('./lib');
 const PORT = 4100 + Math.floor(Math.random() * 800); const SHOT = process.env.SHOT || '/tmp/phone';
 const plain = (p, s) => p.$$eval(s, (e) => e.map((x) => { const c = x.cloneNode(true); c.querySelectorAll('rt,.ko-sound').forEach((r) => r.remove()); return c.textContent; }));
@@ -85,10 +85,45 @@ const jobs = {
     await p.setInputFiles('#personal', '/home/user/nihongo-line/data/personal/words-1700.json').catch(() => {}); await p.waitForSelector('.board', { timeout: 9000 }).catch(() => {}); await L.go(p, '/library/word?deck=personal'); const mine = (await p.$$('main tbody tr, main .kanji-card')).length;
     const q = await p.context().newPage(); await q.goto(`http://localhost:${PORT}/nihongo/`); await q.waitForSelector('.board'); await p.waitForSelector('text=다른 창에서'); return `${xp} / 백업 ${before} 복원 ${after} / 잘못된 파일: ${refuse} / 내 단어 ${mine}`;
   },
+  // 안드로이드 폰과 태블릿, 아이패드에서 화면이 넘치지 않고, 설치 안내와 마이크가 기기에 맞게 나온다
+  async devices(b) {
+    const PAD = { userAgent: 'Mozilla/5.0 (iPad; CPU OS 26_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1' };
+    const droid = (model) => ({ userAgent: `Mozilla/5.0 (Linux; Android 16; ${model}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36` });
+    const list = [['안드로이드 폰', 412, 839, droid('Pixel 9')], ['작은 안드로이드 폰', 360, 640, droid('SM-A155N')], ['눕힌 안드로이드 폰', 863, 360, droid('Pixel 9')], ['안드로이드 태블릿', 800, 1205, droid('SM-X510')], ['눕힌 안드로이드 태블릿', 1280, 725, droid('SM-X510')], ['아이패드', 834, 1194, PAD], ['눕힌 아이패드', 1194, 834, PAD], ['아이패드 반쪽 창', 507, 1110, PAD]];
+    const visit = async ([name, width, height, agent]) => {
+      const p = await L.phone(b, PORT, { viewport: { width, height }, ...agent }); await L.start(p); const bad = [];
+      const fits = async (what, s) => { const cut = await p.$$eval(s, (els) => !els.length || els.some((e) => { const r = e.getBoundingClientRect(); return r.bottom > innerHeight + 1 || r.top < 0; })); if (cut) bad.push(`${what} 잘림`); };
+      for (const u of ['/home', '/kanji', '/kanji/step/1/chars', '/grammar/easy', '/wordbook', '/games', '/songs/lemon', '/jlpt', '/plan', '/settings']) { await L.go(p, u); if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) bad.push(`${u} 넘침`); }
+      const guide = (await p.innerText('#install')).match(/Safari|Chrome/)[0]; const android = agent !== PAD; if (guide !== (android ? 'Chrome' : 'Safari')) bad.push(`설치 안내가 ${guide}`);
+      await p.screenshot({ path: `${SHOT}-${width}-settings.png`, fullPage: true });
+      await L.go(p, '/write/char/%E6%A3%AE'); await p.click('.trace-actions .btn-primary'); await fits('쓰는 칸', '.stroke-board'); await fits('쓰기 단추', '.trace-actions .btn'); await p.screenshot({ path: `${SHOT}-${width}-write.png` });
+      for (const [g, s] of [['rain', '.rain-controls .answer'], ['memory', '.flip'], ['boss', '.answer']]) { await L.go(p, `/games/play/${g}?deck=kanji5`); await p.click('.game-intro .btn-primary'); await p.waitForSelector(s); await fits(g, s); await p.screenshot({ path: `${SHOT}-${width}-${g}.png` }); }
+      await p.context().close(); return `${name} ${bad.join(', ') || '문제 없음'}`;
+    };
+    // 말하기: 안드로이드는 단추, 아이패드는 키보드의 마이크
+    const speak = async (agent) => {
+      const p = await L.phone(b, PORT, { viewport: { width: 800, height: 1100 }, ...agent }); await p.evaluate(() => { window.SpeechRecognition = class { start() { setTimeout(() => { this.onresult({ results: [[{ transcript: 'はい、元気です' }]] }); this.onend(); }, 50); } abort() {} }; });
+      await L.start(p); await L.go(p, '/talk/answer/today');
+      await p.evaluate(async () => { for (const q of App.data().questions) for (const stage of [1, 2]) await App.post('/api/answers', { id: q.id, stage, ok: true }); }); // 말하는 단계까지 올린다
+      await L.go(p, '/talk/answer'); await L.go(p, '/talk/answer/today'); await p.waitForSelector('.dictate');
+      const button = await p.$('button:text("마이크로 말하기")'); if (!button) return '키보드'; await button.click(); await p.screenshot({ path: `${SHOT}-speak.png` }); await p.waitForFunction(() => document.querySelector('.heard-text').textContent); return `단추, ${await p.inputValue('.dictate input')}`;
+    };
+    // 펜으로 쓸 때 손바닥이 닿아도 획이 끊기거나 섞이지 않는다
+    const pencil = async () => {
+      const p = await L.phone(b, PORT, { viewport: { width: 834, height: 1194 }, ...PAD }); await L.start(p); await L.go(p, '/write/char/%E4%B8%80'); await p.click('.trace-actions .btn-primary');
+      return p.evaluate(() => {
+        const n = document.querySelector('.is-writing'); n.setPointerCapture = () => {}; const r = n.getBoundingClientRect(); const send = (type, pointerType, pointerId, x, y) => n.dispatchEvent(new PointerEvent(type, { pointerType, pointerId, clientX: r.left + (x / 109) * r.width, clientY: r.top + (y / 109) * r.height, bubbles: true, cancelable: true }));
+        send('pointerdown', 'touch', 5, 80, 95); send('pointerdown', 'pen', 9, 12, 55); for (let x = 14; x < 98; x += 4) { send('pointermove', 'touch', 5, 80, 96); send('pointermove', 'pen', 9, x, 54); } send('pointerup', 'touch', 5, 80, 96); send('pointerup', 'pen', 9, 97, 53);
+        return document.querySelector('.trace-message').textContent;
+      });
+    };
+    const [screens, android, pad, pen] = await Promise.all([Promise.all(list.map(visit)), speak(droid('SM-X510')), speak(PAD), pencil()]);
+    return [...screens, `말하기: 안드로이드 ${android} / 아이패드 ${pad}`, `펜과 손바닥: ${pen}`].join('\n   ');
+  },
   async offline(b) {
     const p = await L.phone(b, PORT, { serviceWorkers: 'allow' }); await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 20000 }); await L.start(p); await L.go(p, '/settings'); await p.waitForSelector('#offline-dict.is-ok', { timeout: 30000 }); await p.waitForTimeout(600); await server.close(); server.closeAllConnections(); await p.context().setOffline(true);
     await p.reload(); await p.waitForSelector('.board'); await L.go(p, '/songs'); await p.click('#sample'); await p.click('.song-form .btn-primary'); await p.waitForSelector('#lyric-lines', { timeout: 30000 }); return '인터넷을 끊고 다시 열어 새 가사까지 분석함';
   },
 };
 let server;
-(async () => { server = await L.serve(PORT); const b = await chromium.launch(); const only = (process.argv[3] || 'walk1,walk2,quiz1,quiz2,song,answer,game,back,learn,v34').split(','); await Promise.all(only.map(async (n) => { const t = Date.now(); try { const r = await jobs[n](b); console.log(`[${n}] ${((Date.now() - t) / 1000).toFixed(0)}초 ${r}`); } catch (e) { console.log(`[${n}] 실패 ${e.message.slice(0, 500)}`); } })); await b.close(); process.exit(); })();
+(async () => { server = await L.serve(PORT); const b = await chromium.launch(); const only = (process.argv[3] || 'walk1,walk2,quiz1,quiz2,song,answer,game,back,learn,v34,devices').split(','); await Promise.all(only.map(async (n) => { const t = Date.now(); try { const r = await jobs[n](b); console.log(`[${n}] ${((Date.now() - t) / 1000).toFixed(0)}초 ${r}`); } catch (e) { console.log(`[${n}] 실패 ${e.message.slice(0, 500)}`); } })); await b.close(); process.exit(); })();

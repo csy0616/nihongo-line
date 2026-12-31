@@ -12,7 +12,9 @@
   let tab = Object.keys(TABS).find((t) => TABS[t].list().length) || 'wrong';
   let type = '';
 
-  const change = async (note, body) => { Object.assign(note, 'known' in body ? { unsure: !body.known } : {}, 'solved' in body ? { open: !body.solved } : {}, 'memo' in body ? { memo: body.memo } : {}); if (note.id) await App.post(`/api/notes/${note.id}`, body); };
+  const change = async (note, body) => { if ('memo' in body) note.memo = body.memo; if (note.id) await App.post(`/api/notes/${note.id}`, body); if (body.solved) data.solved += 1; Object.assign(note, 'known' in body ? { unsure: !body.known } : {}, 'solved' in body ? { open: !body.solved } : {}); };
+  /** 단추를 눌러 고친다. 저장하지 못하면 카드를 그대로 두고 까닭을 적는다. */
+  const press = (card, note, body) => change(note, body).then(paint, (err) => { card.querySelector('[role=alert]')?.remove(); card.append(el('p', { role: 'alert', class: 'mt-2' }, err.message)); });
   const small = (text, onclick) => el('button', { type: 'button', class: 'btn btn-light btn-sm', onclick }, text);
 
   function memoBox(note) {
@@ -34,7 +36,7 @@
       n.right ? el('p', { class: 'note-right' }, el('b', {}, '정답'), el('span', { lang: n.rightLang, ruby: n.right }), n.rightSaid ? el('span', { class: 'ko-sound' }, n.rightSaid) : null) : null,
       el('div', { class: 'note-why' }, el('button', { type: 'button', class: 'say', 'data-say': n.speech, ruby: n.title }), n.body ? el('p', { ruby: n.body }) : null, n.ko ? el('details', { class: 'more' }, el('summary', {}, '우리말로 보기'), el('p', {}, n.ko)) : null),
       memoBox(n),
-      el('div', { class: 'note-tools' }, n.unsure ? small('이제 알아요', () => change(n, { known: true }).then(paint)) : null, n.open ? small('정리 끝', () => change(n, { solved: true }).then(paint)) : null));
+      el('div', { class: 'note-tools' }, n.unsure ? small('이제 알아요', () => press(card, n, { known: true })) : null, n.open ? small('정리 끝', () => press(card, n, { solved: true })) : null));
     return card;
   }
   const itemCard = (i, starred) => el('li', { class: 'note is-item' },

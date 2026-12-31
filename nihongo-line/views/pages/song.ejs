@@ -59,7 +59,7 @@
           <% for (const t of c.tail) { if (t.ko) { %><span class="gloss-tail"><b lang="ja"><%= t.jp %></b> <%= t.ko %></span><% } } %></button><% } } %></div>
       <% if (l.ko) { %><p class="lyric-ko"><%= l.ko %></p><% } %>
       <% if (l.patterns.length) { %><p class="lyric-links"><% for (const p of l.patterns) { const t = topicOfFront(p); if (t) { %><a href="/grammar/<%= t.slug %>" lang="ja"><%= p %></a><% } } %></p><% } %></li><% } %></ol>
-    <details class="lyric-edit"><summary>가사나 해석 고치기</summary><%- include('../partials/lyrics-form', { action: lyricsUrl, value: draft ?? text.lyrics, label: '다시 분석하기' }) %></details>
+    <details class="lyric-edit" <%= draft === null ? '' : 'open' %>><summary>가사나 해석 고치기</summary><%- include('../partials/lyrics-form', { action: lyricsUrl, value: draft ?? text.lyrics, label: '다시 분석하기' }) %></details>
     <% } else { %><div class="lyric-empty"><p><strong>가사를 한 번 붙여 넣으면</strong> 전부 풀어 드려요. 한 줄씩 한글 발음, 단어 뜻, 말끝 문법이 나오고, 따라 부르기와 가사 퀴즈도 열려요. 가사는 저작권이 있어서 앱에 미리 넣어 두지 않았어요. 넣은 가사는 나에게만 보여요.</p>
       <p><a class="btn btn-light" href="<%= findLyrics %>" target="_blank" rel="noopener">가사 찾기</a></p><%- include('../partials/lyrics-form', { action: lyricsUrl, value: draft ?? '', label: '가사 분석하기' }) %></div><% } %></section>
 

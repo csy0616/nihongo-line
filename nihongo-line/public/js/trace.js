@@ -8,6 +8,7 @@
   const STEPS = ['보기', '따라 쓰기', '안 보고 쓰기', '훈음 맞히기'];
   const done = [];
   let at = 0;
+  let pen = false; // 펜을 쓰기 시작하면 화면에 닿은 손바닥은 획으로 보지 않는다
 
   function frame(step, item, ...children) {
     const p = ((at + step / STEPS.length) / sheet.length) * 100;
@@ -45,7 +46,7 @@
     node.append(guide, ink, live);
     node.classList.add('is-writing');
     const message = el('p', { class: 'trace-message', role: 'status' }, guided ? '흐린 선을 따라 첫 획부터 그어 보세요.' : `이제 안 보고 써 볼까요? 모두 ${targets.length}획이에요.`);
-    let index = 0; let missesHere = 0; let points = null;
+    let index = 0; let missesHere = 0; let points = null; let finger = null;
 
     function hint() {
       const p = StrokeView.line(item.strokes[index], 'hint');
@@ -58,18 +59,19 @@
     };
     const drawLive = () => live.setAttribute('points', points.map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' '));
     node.addEventListener('pointerdown', (e) => {
-      if (index >= targets.length || points) return;
+      if (e.pointerType === 'pen' && !pen) { pen = true; points = null; } // 먼저 닿은 손바닥이 그은 것은 버린다
+      if (index >= targets.length || points || (pen && e.pointerType === 'touch')) return;
       e.preventDefault();
-      node.setPointerCapture(e.pointerId);
+      node.setPointerCapture(e.pointerId); finger = e.pointerId;
       points = [place(e)]; drawLive();
     });
     node.addEventListener('pointermove', (e) => {
-      if (!points) return;
+      if (!points || e.pointerId !== finger) return;
       for (const m of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) points.push(place(m));
       drawLive();
     });
-    const release = () => {
-      if (!points) return;
+    const release = (e) => {
+      if (!points || e.pointerId !== finger) return;
       const mine = points; points = null;
       live.setAttribute('points', '');
       const r = judge(mine, targets, index);
@@ -90,10 +92,10 @@
       message.textContent = '다 썼어요!';
       node.classList.add('is-complete');
       App.chime('right');
-      setTimeout(() => (guided ? write(false) : ask()), 800);
+      setTimeout(() => { if (node.isConnected) (guided ? write(false) : ask()); }, 800); // 그 사이 다른 단계로 갔으면 그대로 둔다
     };
     node.addEventListener('pointerup', release);
-    node.addEventListener('pointercancel', () => { points = null; live.setAttribute('points', ''); });
+    node.addEventListener('pointercancel', (e) => { if (e.pointerId !== finger) return; points = null; live.setAttribute('points', ''); });
     frame(guided ? 1 : 2, item, info(item), node, message, el('div', { class: 'trace-actions' },
       el('button', { type: 'button', class: 'btn btn-light', onclick: () => { if (index < targets.length) { if (!guided) item.misses += 1; hint(); } } }, '이번 획 힌트'),
       guided ? el('button', { type: 'button', class: 'btn btn-light', onclick: () => write(false) }, '바로 안 보고 쓰기') : el('button', { type: 'button', class: 'btn btn-light', onclick: watch }, '획순 다시 보기')));

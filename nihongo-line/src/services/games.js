@@ -28,6 +28,7 @@ async function shiritoriWords() {
 async function finishShiritori(user, score) {
   if (!Number.isInteger(score) || score < 0 || score > 500) throw new HttpError(400, '점수를 저장할 수 없어요.');
   return withTransaction(async (conn) => {
+    await conn.query('SELECT id FROM users WHERE id = ? FOR UPDATE', [user.id]);
     const [[row]] = await conn.query('SELECT MAX(score) AS best FROM game_records WHERE user_id = ? AND game = "shiritori"', [user.id]);
     const xp = Math.min(score * 3, 60);
     await conn.query('INSERT INTO game_records (user_id, game, score, created_at) VALUES (?, "shiritori", ?, ?)', [user.id, score, new Date()]);
@@ -53,6 +54,7 @@ async function finishDialogue(user, slug, score) {
   const d = await dialogue(slug);
   if (!Number.isInteger(score) || score < 0 || score > d.turns.length) throw new HttpError(400, '점수를 저장할 수 없어요.');
   return withTransaction(async (conn) => {
+    await conn.query('SELECT id FROM users WHERE id = ? FOR UPDATE', [user.id]);
     const game = `talk:${slug}`;
     const [[row]] = await conn.query('SELECT MAX(score) AS best FROM game_records WHERE user_id = ? AND game = ?', [user.id, game]);
     // 같은 회화를 반복해 경험치를 쌓지 못하게, 최고 점수를 넘긴 만큼만 준다

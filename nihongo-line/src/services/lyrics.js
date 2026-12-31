@@ -90,21 +90,54 @@ const reads = (t) => (t.given || (t.reading && t.reading !== '*' ? toHiragana(t.
 const isTail = (t) => t.pos === '助詞' || t.pos === '助動詞' || (t.pos === '動詞' && ['非自立', '接尾'].includes(t.pos_detail_1)) || (t.pos === '形容詞' && t.pos_detail_1 !== '自立')
   || (t.pos === '名詞' && (t.pos_detail_1 === '接尾' || (t.pos_detail_1 === '非自立' && !KANJI.test(t.surface_form))));
 
+/** 형태소 사전이 늘 틀리게 읽는 말. 가사에 자주 나오고 앞뒤 글자로 읽기가 정해지는 것만 적는다. */
+const NUM = '[一二三四五六七八九十百千万数何\\d０-９]';
+const USUAL = [
+  [/二人組/g, 'ふたりぐみ'], [/唯一人/g, 'ただひとり'], [new RegExp(`(?<!${NUM}|第|世界|日本)一人(?![前称者])`, 'g'), 'ひとり'], [new RegExp(`(?<!${NUM})二人(?![前称三])`, 'g'), 'ふたり'],
+  [new RegExp(`(?<!${NUM})二十歳`, 'g'), 'はたち'], [new RegExp(`(?<!${NUM})二十日`, 'g'), 'はつか'], [/一日中/g, 'いちにちじゅう'],
+  [/何(?=の|で(?!き)|だ|て|と[言いか])/g, 'なん'], [/(?<=^|[、\s]|(?<!右|左|反対|向こう|敵|味方|相手|こちら|そちら|あちら|どちら|こっち|そっち|あっち|どっち|[内外裏表両逆東西南北])の|すぐ|ずっと|もっと|いつも|いつでも)側(?=[にで])/g, 'そば'], [/傍(?=[にで])/g, 'そば'],
+  [/我等/g, 'われら'], [/(?<=[僕俺君])等/g, 'ら'], [/一途(?=[にな])/g, 'いちず'], [/愛(?=し[てた])/g, 'あい'],
+];
+/** 一人暮らし, 恋愛, 如何처럼 사전이 한 낱말로 아는 말은 건드리지 않게, 토막의 경계와 맞는 것만 고친다. */
+function usual(text, tokens, given) {
+  const edges = new Set([0]); let at = 0;
+  for (const t of tokens) edges.add(at += t.surface_form.length);
+  return USUAL.flatMap(([re, reading]) => [...text.matchAll(re)].map((m) => ({ word: m[0], reading, at: m.index, end: m.index + m[0].length })))
+    .filter((u, i, all) => edges.has(u.at) && edges.has(u.end) && ![...given, ...all.slice(0, i)].some((g) => g.at < u.end && u.at < g.at + g.word.length));
+}
+
+const cut = async (text) => (await tokenizer()).tokenize(text);
 /** 읽기를 적어 둔 곳에 걸친 토막은 하나로 합친다. */
-function applyReadings(tokens, given) {
+async function applyReadings(tokens, given) {
   const out = [];
   let at = 0;
-  let done = -1;
-  for (const t of tokens) {
-    const g = given.find((x) => at >= x.at && at < x.at + x.word.length);
-    if (!g) out.push(t);
-    else if (g.at !== done) {
-      const rest = t.surface_form.slice(g.word.length - (at - g.at)).replace(KANJI, '');
-      const long = t.surface_form.length > g.word.length ? rest : '';
-      out.push({ ...t, surface_form: g.word + long, basic_form: long ? t.basic_form : g.word, given: g.reading + long, pronunciation: null });
-      done = g.at;
+  for (let i = 0; i < tokens.length;) {
+    // その間(あいだ)처럼 앞에 가나가 붙거나 一目惚(ひとめぼ)れ처럼 토막 여럿에 걸쳐도 글자를 빠뜨리지 않는다
+    const first = tokens[i];
+    const from = at; const used = [];
+    let to = from + first.surface_form.length; let next = i + 1;
+    for (let g; (g = given.find((x) => !used.includes(x) && x.at < to && x.at + x.word.length > from));) {
+      used.push(g);
+      while (to < g.at + g.word.length) { to += tokens[next].surface_form.length; next += 1; }
     }
-    at += t.surface_form.length;
+    const list = tokens.slice(i, next);
+    const surface = list.map((t) => t.surface_form).join('');
+    i = next; at = to;
+    if (!used.length) { out.push(first); continue; }
+    const parts = []; let rest = '';
+    const flush = () => { if (rest) parts.push({ text: rest, reading: KANJI.test(rest) ? null : toHiragana(rest) }); rest = ''; };
+    for (let p = from; p < to;) {
+      const g = used.find((x) => x.at === p);
+      if (g) { flush(); parts.push({ text: g.word, reading: g.reading }); p += g.word.length; } else { rest += surface[p - from]; p += 1; }
+    }
+    flush();
+    if (parts.some((p) => p.reading === null)) {
+      for (const p of parts) out.push(...(p.reading === null ? await cut(p.text) : [{ ...first, surface_form: p.text, basic_form: p.text, given: p.reading, pronunciation: null }]));
+      continue;
+    }
+    const reading = parts.map((p) => p.reading).join('');
+    if (used[0].at > from && list.length === 1 && reads(first) === reading) { out.push(first); continue; }
+    out.push({ ...first, surface_form: surface, basic_form: list.length === 1 && surface !== used[0].word ? first.basic_form : surface, given: reading, pronunciation: null });
   }
   return out;
 }
@@ -122,14 +155,20 @@ async function dictionary() {
 }
 const kanjiOf = (text) => [...new Set([...text].filter(isKanji))];
 
+/** 가나로만 쓰는 흔한 말. 단어장에서 소리가 같은 엉뚱한 한자 단어(五日, 個々, 欲)를 찾아오지 않게 뜻을 정해 둔다. */
+const KANA_WORDS = { いつか: '언젠가', ここ: '여기', そこ: '거기', そう: '그렇게', うん: '응', ほら: '자, 봐', たとえ: '비록, 설령', なら: '~라면', よく: '잘, 자주', どの: '어느', え: '어?, 뭐?', おい: '이봐' };
+const KANA_KANJI = { やさしい: '優しい' };
+
 /** 토막의 원래 단어를 찾는다. */
 function lookUp(dict, t, next) {
   const base = t.basic_form && t.basic_form !== '*' ? t.basic_form : t.surface_form;
   const reading = base === t.surface_form ? reads(t) : '';
   // 형태소 사전이 揺られる를 揺る의 활용으로 나누는 일이 있어 れる를 붙인 꼴도 찾아본다
   const forms = [next?.basic_form === 'れる' && !dict.byFront.has(base) ? `${base.slice(0, -1)}れる` : '', base, t.pos_detail_1 === 'サ変接続' ? `${base}する` : ''].filter(Boolean);
+  if (t.given === 'そば' && /[側傍]/.test(base)) return { id: null, front: base, reading: 'そば', meaning: '곁, 옆', pos: '', level: 3 };
+  if (Object.hasOwn(KANA_WORDS, base)) return { id: null, front: base, reading: base, meaning: base === 'そう' && t.pos_detail_1 === '特殊' ? '~라고 한다(전해 들음)' : KANA_WORDS[base], pos: '', level: 5 };
   for (const f of forms) {
-    const found = dict.byKey.get(`${f}:${reading}`) || dict.byFront.get(f) || (KANJI.test(f) ? null : dict.byReading.get(toHiragana(f)));
+    const found = dict.byFront.get(KANA_KANJI[f]) || dict.byKey.get(`${f}:${reading}`) || dict.byFront.get(f) || (KANJI.test(f) ? null : dict.byReading.get(toHiragana(f)));
     if (found) return { id: found.id, front: found.front, reading: found.reading, meaning: found.meaning, pos: found.detail.pos, level: found.level };
   }
   for (const c of kanjiOf(base)) {
@@ -188,7 +227,8 @@ function joinTail(tail) {
 /** 한 줄을 어절로 나눈다. */
 async function analyzeLine(line, dict) {
   const { text, given } = takeReadings(line.jp);
-  const tokens = applyReadings((await tokenizer()).tokenize(text), given);
+  const plain = await cut(text);
+  const tokens = await applyReadings(plain, [...given, ...usual(text, plain, given)]);
   const groups = [];
   let open = null;
   tokens.forEach((t, i) => {

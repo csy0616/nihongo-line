@@ -14,7 +14,9 @@ function ask(text) {
     worker = new Worker('tokenizer.js');
     worker.onmessage = ({ data }) => {
       const w = waiting.get(data.id); waiting.delete(data.id);
-      if (data.error) w?.no(new Error(data.error)); else w?.ok(data.tokens);
+      // 사전을 못 읽은 작업 공간은 계속 못 읽는다. 버려야 인터넷이 돌아온 뒤 다시 받는다
+      if (data.error) { w?.no(new Error(data.error)); stop(new Error(data.error)); return; }
+      w?.ok(data.tokens);
       if (!waiting.size) rest = setTimeout(() => { if (!waiting.size) stop(); }, 20000);
     };
     worker.onerror = () => stop(new Error('worker'));

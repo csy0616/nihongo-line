@@ -2,7 +2,7 @@ const bcrypt = require('bcryptjs');
 const { pool } = require('../config/db');
 const { HttpError } = require('../middleware/errors');
 
-const KANA_LEVELS = { first: 0, hiragana: 1, kana: 2 };
+const KANA_LEVELS = Object.assign(Object.create(null), { first: 0, hiragana: 1, kana: 2 });
 const HASH_ROUNDS = 12;
 // 없는 아이디로 로그인해도 응답 시간이 같도록 비교에 쓰는 해시
 const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', HASH_ROUNDS);

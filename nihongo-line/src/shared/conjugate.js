@@ -10,10 +10,12 @@ const GODAN_LOOKALIKE = new Set(['帰る', '入る', '走る', '知る', '切る
   '混じる', '仕切る', '区切る', '横切る', '裏切る', '張り切る', '締め切る', '打ち切る', '押し切る', '噛み切る', '振り返る', '引っ繰り返る', '反る', '斬る', '煎る', '蘇る', '遮る', '罵る', '恐れ入る', '湿気る',
   'しゃべる', 'いじる', 'かじる', 'ねじる', 'ひねる', 'つねる', 'ちぎる', 'むしる', 'なじる', 'ふける', 'しくじる']);
 // 활용이 조금씩 어긋나서 연습에 내지 않는 동사 (ある의 부정은 ない, いらっしゃる의 ます형은 いらっしゃいます)
-const IRREGULAR = /(する|ずる|くる|来る|ある|在る|有る|さる|下さる|しゃる|ござる|問う|請う|乞う|行く|いく|くれる)$/;
+const IRREGULAR = /(する|ずる|くる|来る|ある|在る|有る|さる|下さる|しゃる|ござる|問う|請う|乞う|行く|逝く|いく|くれる)$/;
 const REGULAR = new Set(['する', '来る', 'ある', '行く', 'くれる', '去る']);
 // 뜻으로 볼 때 가능·희망·사역 등으로 잘 바꾸지 않는 동사
-const NON_VOLITIONAL = new Set(['分かる', '始まる', '終わる', '生まれる', '起こる', '変わる', 'くれる', '死ぬ', 'ある']);
+const NON_VOLITIONAL = new Set(['分かる', '始まる', '終わる', '生まれる', '起こる', '変わる', 'くれる', '死ぬ', 'ある',
+  'できる', '見える', '聞こえる', '要る', '足りる', '似る', '過ぎる', '暮れる', '明ける', '晴れる', '曇る', '降る', '咲く', '光る', '鳴る', '沸く', '乾く', '空く', '込む', '済む', '違う', 'かかる',
+  '増える', '壊れる', '割れる', '焼ける', '折れる', '濡れる', '汚れる', '冷える', '揺れる', '治る', '直る', '見つかる', '決まる', '閉まる', '無くなる', '止む', '明るむ', '明らむ']);
 const I_E = /[いきしちにひみりぎじびぴえけせてねへめれげぜでべぺ]る$/;
 
 const FORMS = {
@@ -91,11 +93,15 @@ function ruby(front, reading) {
 const result = (front, reading) => ({ text: ruby(front, reading), plain: front, reading });
 const attach = (word, drop, tail) => result(word.front.slice(0, word.front.length - drop) + tail, word.reading.slice(0, word.reading.length - drop) + tail);
 
+const isIi = (word) => word.reading === 'いい'; // いい는 よい로 바뀐 뒤 활용한다
+const isAruNai = (word, form) => word.front === 'ある' && ['nai', 'nakatta'].includes(form); // ある의 부정은 あらない가 아니라 ない
+
 /** @param {{front:string, reading:string, pos:string}} word */
 function conjugate(word, form) {
   const group = groupOf(word);
   if (!group || !FORMS[form] || (FORMS[form].of === 'adj') !== (typeof group === 'string')) return null;
-  if (typeof group === 'string') return attach(word, group === 'i' ? 1 : 0, ADJ[group][form]);
+  if (isAruNai(word, form)) return attach(word, 2, ICHIDAN[form]);
+  if (typeof group === 'string') return attach(isIi(word) ? { front: word.front.replace(/^い/, 'よ'), reading: 'よい' } : word, group === 'i' ? 1 : 0, ADJ[group][form]);
   if (group === 1) return attach(word, 1, word.front === '行く' && ['te', 'ta', 'tara'].includes(form)
     ? { te: 'って', ta: 'った', tara: 'ったら' }[form] : godan(word.reading.at(-1), form));
   if (group === 2) return attach(word, 1, ICHIDAN[form]);
@@ -109,6 +115,7 @@ function mistakes(word, form) {
   const group = groupOf(word);
   const out = [];
   if (typeof group === 'string') {
+    if (isIi(word)) out.push(attach(word, 1, ADJ.i[form]));
     const other = ADJ[group === 'i' ? 'na' : 'i'][form];
     out.push(attach(word, 0, other), attach(word, group === 'i' ? 1 : 0, other));
     out.push(attach(word, 0, group === 'i' ? ADJ.i[form] : `い${ADJ.i[form]}`));
@@ -131,7 +138,7 @@ function mistakes(word, form) {
     }
   }
   // '먹을 수 있다'의 食べれる는 틀렸다고 하기 어려운 입말이라 보기에서 뺀다
-  const spoken = group === 2 && form === 'potential' ? word.front.slice(0, -1) + 'れる' : null;
+  const spoken = (group === 2 || word.front === '来る') && form === 'potential' ? word.front.slice(0, -1) + 'れる' : null;
   const seen = new Set([right.plain, spoken]);
   return out.filter((x) => !seen.has(x.plain) && seen.add(x.plain));
 }
@@ -144,6 +151,8 @@ function why(word, form) {
   const group = groupOf(word);
   const last = word.reading.at(-1);
   const made = conjugate(word, form).plain;
+  if (isIi(word)) return `いい만 예외예요. い가 아니라 よ로 바뀌어 ${made}가 돼요.`;
+  if (isAruNai(word, form)) return `ある만 예외예요. あら${made}가 아니라 ${made}가 돼요.`;
   if (group === 'i') return `${GROUP_NAME.i}는 끝의 い를 ${ADJ.i[form]}(으)로 바꿔요.`;
   if (group === 'na') return `${GROUP_NAME.na}는 명사처럼 뒤에 ${ADJ.na[form]}를 붙여요.`;
   if (group === 3) return `불규칙 동사예요. ${made}를 통째로 외워요.`;

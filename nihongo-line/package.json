@@ -1,11 +1,11 @@
 {
   "name": "nihongo-line",
-  "version": "3.5.0",
+  "version": "3.6.0",
   "description": "목표 날짜에 맞춰 한자, 문법, 단어를 게임처럼 배우는 일본어 학습 웹 앱",
   "main": "src/server.js",
   "private": true,
   "engines": {
-    "node": ">=20.12"
+    "node": ">=22"
   },
   "scripts": {
     "start": "node src/server.js",

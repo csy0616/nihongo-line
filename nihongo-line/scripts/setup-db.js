@@ -1,8 +1,9 @@
 /* 표를 만들고 기본 학습 데이터를 넣는다. 여러 번 실행해도 안전하고, 1.x와 2.x의 기록도 이어받는다. */
 const fs = require('fs');
 const path = require('path');
-const mysql = require('mysql2/promise');
 const env = require('../src/config/env');
+const mysql = require('mysql2/promise');
+const { explain } = require('../src/config/check');
 
 /** 2.x의 표를 3.x 모양으로 바꾼다. 역이 255개를 넘고, 급수와 표현이 생겼다. */
 async function upgradeToV3(conn) {
@@ -72,6 +73,6 @@ async function moveKanjiClears(conn) {
   await conn.end();
   await require('../src/config/db').pool.end();
 })().catch((err) => {
-  console.error('DB 설정 실패:', err.message);
+  console.error(`DB 설정 실패: ${explain(err) || ''}\n${err.message}`);
   process.exit(1);
 });

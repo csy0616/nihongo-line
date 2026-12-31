@@ -29,6 +29,7 @@ async function open(user, ref) {
   const [kind, name] = ref.split(':');
   if (kind === 'mysong') {
     const text = await mysongs.find(user.id, name);
+    if (text.slug) return open(user, `song:${text.slug}`);
     return { ref, href: `/songs/mine/${text.id}`, title: text.title, textId: text.id, sung: text.sung, parts: partsOf({ words: [], kanji: [], items: [] }, text) };
   }
   const [song, text] = await Promise.all([courses.song(name), mysongs.forSong(user.id, name)]);

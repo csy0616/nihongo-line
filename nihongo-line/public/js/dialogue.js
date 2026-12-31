@@ -12,6 +12,7 @@
 
   function turn() {
     const t = turns[at];
+    App.settle(choices);
     let missed = false;
     log.append(bubble(t));
     App.voiceReady.then(() => say(t.jp));
@@ -29,7 +30,7 @@
         log.append(bubble(c, true), el('p', { class: 'note' }, c.why));
         at += 1;
         const go = el('button', { type: 'button', class: 'btn btn-primary btn-lg', onclick: () => (at < turns.length ? turn() : end()) }, at < turns.length ? '계속' : '결과 보기');
-        choices.replaceChildren(go); go.focus();
+        App.settle(choices); choices.replaceChildren(go); go.focus();
         go.scrollIntoView({ block: 'end' });
       } });
       return b;

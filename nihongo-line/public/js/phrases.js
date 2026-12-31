@@ -7,12 +7,13 @@
 
   function ask() {
     const line = lines[at];
+    App.settle(root);
     const show = el('button', { type: 'button', class: 'btn btn-primary btn-lg', onclick: () => reveal(line) }, '말했어요, 확인하기');
     root.replaceChildren(el('p', { class: 'speak-count' }, `${at + 1}/${lines.length}`), el('p', { class: 'speak-ko' }, line.ko), show);
     if (at) show.focus();
   }
   function reveal(line) {
-    App.say(line.jp);
+    App.say(line.jp); App.settle(root);
     const next = (ok) => { good += ok ? 1 : 0; at += 1; if (at < lines.length) ask(); else end(); };
     const yes = el('button', { type: 'button', class: 'btn btn-primary btn-lg', onclick: () => next(true) }, '비슷하게 말했어요');
     root.replaceChildren(el('p', { class: 'speak-count' }, `${at + 1}/${lines.length}`), el('p', { class: 'speak-ko' }, line.ko),
