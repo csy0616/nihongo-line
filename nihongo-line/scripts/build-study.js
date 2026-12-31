@@ -16,6 +16,9 @@ const easy = require('../src/services/easy');
 
 /** 설명에 홀로 나와서 형태소 사전이 잘못 읽는 말 */
 const INLINE = Object.fromEntries('た後で=た後(あと)で|一分=一分(いっぷん)|一人=一人(ひとり)|端=端(はし)|ともあろう者が=ともあろう者(もの)が|が開く=が開(あ)く|二名様=二名様(にめいさま)|この間=この間(あいだ)|行いて=行(い)いて|お手数ですが=お手数(てすう)ですが|二度寝=二度寝(にどね)|二度寝しちゃった=二度寝(にどね)しちゃった|七時=七時(しちじ)|燃=燃(も)|沈=沈(しず)|明=明(あか)|輝=輝(かがや)|黄昏れる=黄昏(たそが)れる'.split('|').map((x) => x.split('=')));
+/** 속담에서만 다르게 읽는 말 */
+const PROVERBS = Object.fromEntries(['{時/とき}は{金/かね}なり', '{腹/はら}が{減/へ}っては{戦/いくさ}はできぬ', '{住/す}めば{都/みやこ}', '{千里/せんり}の{道/みち}も{一歩/いっぽ}から', '{雨降/あめふ}って{地固/じかた}まる',
+  '{安物買/やすものが}いの{銭失/ぜにうしな}い', '{笑/わら}う{門/かど}には{福来/ふくきた}る', '{井/い}の{中/なか}の{蛙/かわず}{大海/たいかい}を{知/し}らず'].map((t) => [toPlain(t), t]));
 const readingOf = (text) => toHiragana(text.replace(/[⟦⟧]/g, '').replace(/\{([^/{}]+)\/([^/{}]+)\}/g, '$2')).replace(/[^ぁ-んー]/g, '').replace(/ぢ/g, 'じ').replace(/づ/g, 'ず');
 const withReadings = (text) => text.replace(/[⟦⟧]/g, '').replace(/\{([^/{}]+)\/([^/{}]+)\}/g, (_, a, b) => (/^[一-龯々]+$/.test(a) ? `${a}(${b})` : a));
 /** 붙임표처럼 앞말에 붙는 부호는 띄우지 않고, 어절 사이만 띄운다. */
@@ -24,7 +27,11 @@ const rubyOf = (chunks) => chunks.map((c) => c.mark ?? c.text).join('');
 
 (async () => {
   const dict = await lyrics.dictionary();
-  const split = async (jp) => (await lyrics.analyzeLine({ jp }, dict)).chunks;
+  // 𠮟는 형태소 사전에 없는 글자라 같은 글자인 叱로 나눈 뒤 되돌린다
+  const split = async (jp) => {
+    const { chunks } = await lyrics.analyzeLine({ jp: jp.replace(/𠮟/g, '叱') }, dict);
+    return jp.includes('𠮟') ? chunks.map((c) => (c.text ? { ...c, text: c.text.replace(/叱/g, '𠮟') } : c)) : chunks;
+  };
   /** 형태소 사전이 우리가 적은 읽기와 다르게 읽으면 적어 둔 읽기를 따르게 한다. */
   async function chunksOf(text) {
     const plain = await split(toPlain(text));
@@ -52,7 +59,7 @@ const rubyOf = (chunks) => chunks.map((c) => c.mark ?? c.text).join('');
     const name = label.replace(/\((?=[^)]*[가-힣])[^)]*\)/g, '').replace(/[()]/g, '');
     if (!/[가-힣]/.test(name)) names[i.front] ??= soundOf(await chunksOf(name.replace(/ /g, ''))).replace(/ ?\/ ?/g, ' / ').replace(/ \?/g, '?');
   }
-  for (const i of items.filter((x) => x.type === 'proverb')) await add(i.front);
+  for (const i of items.filter((x) => x.type === 'proverb')) await add(PROVERBS[i.front] || i.front);
   for (const t of loadTopics()) for (const text of [...t.compare.map((c) => c.jp), ...t.mistakes.flatMap((m) => [m.wrong, m.right])]) await add(text);
   for (const s of loadSentences()) await add(s.text);
   for (const t of dialogues.flatMap((d) => d.turns)) for (const x of [t, ...t.choices]) await add(x.jp);
@@ -85,6 +92,9 @@ const rubyOf = (chunks) => chunks.map((c) => c.mark ?? c.text).join('');
     const chunks = await chunksOf(INLINE[key] || run);
     reads[key] = [rubyOf(chunks), soundOf(chunks)];
   }
+  // 형태소 사전이 戦は를 동사 하나로 안다
+  sounds['腹が減っては戦はできぬ'] = '하라가 헷테와 이쿠사와 데키누';
+  marks['腹が減っては戦はできぬ'] = '{腹/はら}が{減/へ}⟦turn:って⟧は{戦/いくさ}はでき⟦neg:ぬ⟧';
   reads['狂えない'] = ['{狂/くる}えない', '쿠루에나이']; // 사전에 없는 가능형
   // 도감, 단어장, 노래에서도 문형 예문을 같은 색으로 보여 준다
   for (const p of Object.values(patterns)) if (p.mark) marks[toPlain(p.mark)] ??= p.mark;

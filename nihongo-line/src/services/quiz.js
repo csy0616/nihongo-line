@@ -109,7 +109,7 @@ async function pickSet(user, source, tts) {
       return { items: s.slug ? [] : [...shuffle(s.items).slice(0, 4), ...shuffle(s.kanji).slice(0, 6)], extra: lyrics.questions(s, 20) };
     }
     case 'book': {
-      const get = { star: itemsRepo.starred, wrong: itemsRepo.weakest, today: itemsRepo.studiedToday }[name];
+      const get = { __proto__: null, star: itemsRepo.starred, wrong: itemsRepo.weakest, today: itemsRepo.studiedToday }[name];
       if (get) return { items: await get(user.id, 20), extra: [] };
     }
     // falls through
@@ -169,7 +169,8 @@ async function start(user, options) {
   const made = items.map((item) => {
     const before = used.get(item.id);
     const kinds = { build: ['order'], sprint: ['read', 'meaning', 'name'] }[mode];
-    const peers = peersOf[item.type].filter((p) => p.deck === item.deck);
+    const own = peersOf[item.type].filter((p) => p.deck === item.deck);
+    const peers = own.length > 12 ? own : peersOf[item.type]; // 개인 자료가 몇 개뿐이면 보기가 모자라므로 기본 자료에서도 고른다
     // 익숙해진 한자는 복습에서 훈독 단어나 문장 속 글자로 묻는다
     if (item.type === 'kanji' && item.deck === 'core' && item.box >= 2 && ['review', 'weak', 'set'].includes(mode)) return dojo.adaptive(item, peers.filter((p) => p.level === item.level));
     let q = makeQuestion(item, peers, { kinds, tts: options.tts });
@@ -190,10 +191,10 @@ async function start(user, options) {
   return { id, mode, seconds: mode === 'sprint' ? SPRINT_SECONDS : null, limit: null, questions: questions.map((q) => ({ ...publicQuestion(q), sounds: study.choiceSounds(q), ask: study.askOf(q), said: study.promptSound(q) })) };
 }
 
-async function lockSession(conn, userId, id) {
+async function lockSession(conn, userId, id, allowFinished = false) {
   const [[s]] = await conn.query('SELECT * FROM quiz_sessions WHERE id = ? AND user_id = ? FOR UPDATE', [id, userId]);
   if (!s) throw new HttpError(404, '퀴즈를 찾을 수 없어요. 처음부터 다시 시작해 주세요.');
-  if (s.finished_at) throw new HttpError(409, '이미 끝난 퀴즈예요.');
+  if (s.finished_at && !allowFinished) throw new HttpError(409, '이미 끝난 퀴즈예요.');
   return s;
 }
 
@@ -202,6 +203,7 @@ function answer(user, id, index, value) {
   return withTransaction(async (conn) => {
     const now = new Date();
     const s = await lockSession(conn, user.id, id);
+    await conn.query('SELECT id FROM users WHERE id = ? FOR UPDATE', [user.id]); // 게임, 단어장과 같은 차례로 잠근다
     const q = s.questions[index];
     if (!q) throw new HttpError(400, '없는 문제예요.');
     if (s.mode === 'sprint' && now - s.created_at > (SPRINT_SECONDS + SPRINT_GRACE) * 1000) {
@@ -209,7 +211,11 @@ function answer(user, id, index, value) {
     }
     if (s.mode === 'exam' && now > examEnd(s)) throw new HttpError(409, '시험 시간이 끝났어요.');
     const prev = s.results[index];
-    if (prev?.solved || (prev && ['test', 'exam', 'sprint'].includes(s.mode))) throw new HttpError(409, '이미 푼 문제예요.');
+    if (prev?.solved || (prev && ['test', 'exam', 'sprint'].includes(s.mode))) {
+      // 채점한 뒤 답장이 끊기면 같은 답이 다시 온다. 점수는 그대로 두고 답장만 다시 보낸다
+      if (isQuiet(s.mode)) return { recorded: true };
+      return { correct: prev.solved, combo: s.combo, xp: 0, answer: q.answer, explain: study.dress(q), speech: q.speech, sound: study.soundOf(q.speech), note: await notes.stateOf(conn, user.id, q) };
+    }
 
     const correct = isCorrect(q, value);
     const first = !prev;
@@ -236,7 +242,8 @@ function answer(user, id, index, value) {
 
 async function finish(user, id) {
   const result = await withTransaction(async (conn) => {
-    const s = await lockSession(conn, user.id, id);
+    const s = await lockSession(conn, user.id, id, true);
+    const again = Boolean(s.finished_at); // 답장이 끊겨 다시 온 요청. 저장은 하지 않고 결과만 다시 보낸다
     const results = Object.values(s.results);
     const answered = results.length;
     const complete = answered === s.total && (isQuiet(s.mode) || results.every((r) => r.solved));
@@ -244,15 +251,17 @@ async function finish(user, id) {
     if (!['sprint', 'exam'].includes(s.mode) && !complete) throw new HttpError(409, '아직 남은 문제가 있어요.');
 
     const perfect = answered > 0 && s.correct === answered && s.mode !== 'sprint' && complete;
-    const bonus = answered === 0 || s.mode === 'sprint' ? 0 : XP.finish + (perfect ? XP.perfect : 0);
-    await conn.query('UPDATE quiz_sessions SET finished_at = ?, xp = xp + ? WHERE id = ?', [new Date(), bonus, id]);
+    const bonus = again || answered === 0 || s.mode === 'sprint' ? 0 : XP.finish + (perfect ? XP.perfect : 0);
+    if (!again) await conn.query('UPDATE quiz_sessions SET finished_at = ?, xp = xp + ? WHERE id = ?', [new Date(), bonus, id]);
     if (bonus) await recordStudy(conn, user.id, { xp: bonus });
 
     let best = null;
     if (s.mode === 'sprint') {
-      const [[row]] = await conn.query('SELECT MAX(score) AS best FROM game_records WHERE user_id = ? AND game = "sprint"', [user.id]);
+      // 다시 온 요청이면 이번 판의 기록은 빼고 견준다
+      const before = new Date(again ? s.finished_at - 2000 : Date.now() + 60000);
+      const [[row]] = await conn.query('SELECT MAX(score) AS best FROM game_records WHERE user_id = ? AND game = "sprint" AND created_at < ?', [user.id, before]);
       best = row.best;
-      await conn.query('INSERT INTO game_records (user_id, game, score, created_at) VALUES (?, "sprint", ?, ?)',
+      if (!again) await conn.query('INSERT INTO game_records (user_id, game, score, created_at) VALUES (?, "sprint", ?, ?)',
         [user.id, s.correct, new Date()]);
     }
     if (s.mode === 'lesson') {
@@ -260,7 +269,7 @@ async function finish(user, id) {
         [user.id, s.day, s.segment, new Date()]);
     }
     const exam = s.mode === 'exam' ? jlpt.score(levelOfExam(s.segment), s.questions, s.results) : null;
-    if (exam) await conn.query('INSERT INTO game_records (user_id, game, score, created_at) VALUES (?, ?, ?, ?)', [user.id, `jlpt:${exam.level}`, exam.score, new Date()]);
+    if (exam && !again) await conn.query('INSERT INTO game_records (user_id, game, score, created_at) VALUES (?, ?, ?, ?)', [user.id, `jlpt:${exam.level}`, exam.score, new Date()]);
     // 한자 도장은 정해진 비율을 넘겨야 통과한다
     const line = s.mode === 'set' ? dojo.passLine(s.segment) : null;
     const passed = line === null ? null : s.correct / s.total >= line;
@@ -285,7 +294,7 @@ async function finish(user, id) {
       byType: s.mode === 'test' ? scoreByType(s) : null,
     };
   });
-  return { ...result, next: await flow.after(user, result) };
+  return { ...result, next: await flow.after(user, result).catch(() => null) }; // 푸는 사이 노래를 지웠어도 결과는 보여 준다
 }
 
 function scoreByType(s) {

@@ -38,6 +38,7 @@ async function record(user, { itemId, misses, named }) {
   const [item] = await itemsRepo.byIds([itemId]);
   if (!item || !canWrite(item)) throw new HttpError(404, '없는 글자예요.');
   return withTransaction(async (conn) => {
+    await conn.query('SELECT id FROM users WHERE id = ? FOR UPDATE', [user.id]);
     const now = new Date();
     const today = koreaDate(now);
     const [[prev]] = await conn.query('SELECT last_date FROM writings WHERE user_id = ? AND item_id = ? FOR UPDATE', [user.id, itemId]);

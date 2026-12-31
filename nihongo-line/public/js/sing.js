@@ -44,13 +44,17 @@
 
   /** 재생, 멈춤, 옮기기. 영상이 없으면 시계만 움직인다. */
   const settle = (time, playing) => { clock.time = time; clock.seen = performance.now(); if (playing !== undefined) clock.playing = playing; };
+  let watching;       // 재생이 시작되는지 지켜보는 타이머
+  let nagged = false; // 영상을 눌러 달라고 적어 둔 상태. 노래가 나오면 원래 안내로 되돌린다
+  const nag = (text) => { nagged = true; $('help').textContent = text; };
   function play(from) {
     if (from !== undefined) { if (!silent) command('seekTo', from, true); settle(from); }
     if (silent) settle(now(), true); else command('playVideo');
     paintTools();
-    if (!silent) setTimeout(() => { if (!clock.playing && !silent) { stuck = true; $('help').textContent = '노래가 안 나오면 영상을 한 번 눌러 주세요. 휴대폰은 첫 재생을 직접 눌러야 할 때가 있어요.'; paintTools(); } }, 2500);
+    clearTimeout(watching);
+    if (!silent) watching = setTimeout(() => { if (!clock.playing && !silent) { stuck = true; nag('노래가 안 나오면 영상을 한 번 눌러 주세요. 휴대폰은 첫 재생을 직접 눌러야 할 때가 있어요.'); paintTools(); } }, 2500);
   }
-  function pause() { if (silent) settle(now(), false); else { command('pauseVideo'); settle(now(), false); } paintTools(); }
+  function pause() { clearTimeout(watching); if (silent) settle(now(), false); else { command('pauseVideo'); settle(now(), false); } paintTools(); }
 
   /* 박자 어림하기 */
   const LINE_REST = 3; const VERSE_REST = 10; // 줄과 절 사이의 쉼을 글자 수로 친 것
@@ -106,7 +110,11 @@
     at = Math.max(0, Math.min(lines.length - 1, i));
     [...$('lines').children].forEach((li, n) => { li.classList.toggle('is-now', n === at); li.classList.toggle('is-past', n < at); if (n === at) li.setAttribute('aria-current', 'true'); else li.removeAttribute('aria-current'); });
     $('hud').textContent = `${at + 1}/${lines.length}줄`;
-    if (scroll) $('lines').children[at].scrollIntoView({ block: 'center', behavior: App.calm ? 'auto' : 'smooth' });
+    if (!scroll) return;
+    const [li, side] = [$('lines').children[at], document.querySelector('.sing-side')];
+    // 휴대폰에서는 영상과 단추가 위에 붙어 있으므로 그 아래 남은 자리의 가운데에 둔다
+    li.style.scrollMarginTop = `${side.getBoundingClientRect().right > li.getBoundingClientRect().left ? side.offsetHeight : 0}px`;
+    li.scrollIntoView({ block: 'center', behavior: App.calm ? 'auto' : 'smooth' });
   }
   /** 지금 줄에서 노래한 만큼 글자를 칠한다. 줄이 길게 비면 끝까지 늘이지 않고 먼저 다 칠한다. */
   const quick = () => { const p = marks.slice(1).map((m, i) => (m - marks[i]) / beats[i]).filter((x) => x > 0).sort((a, b) => a - b); return p[Math.floor(p.length / 2)] || 0.3; };
@@ -134,7 +142,8 @@
   setInterval(() => {
     if (!marks || tapping || waiting || !clock.playing) return;
     const t = now() + 0.1;
-    if (loop && at + 1 < marks.length && t >= marks[at + 1]) { play(marks[at]); return; }
+    const stop = marks[at + 1] ?? marks[at] + beats[at] * median * 1.5; // 마지막 줄은 다음 줄이 없어 길이를 어림한다
+    if (loop && t >= stop) { play(marks[at]); return; }
     const i = loop ? at : Math.max(0, marks.findLastIndex((m) => m <= t));
     if (i !== at) focusLine(i);
     paintFill(t);
@@ -147,11 +156,10 @@
     loop = false;
     if (marks) { median = quick(); play(at === 0 || at === lines.length - 1 ? Math.max(0, marks[0] - 4) : Math.max(0, marks[at] - 1)); if (at === lines.length - 1) focusLine(0); help(); return; }
     if (silent) { marks = spread([[0, 3]]); median = quick(); focusLine(0); play(0); help(); return; }
-    waiting = true; focusLine(0); play(0);
-    $('help').textContent = '첫 줄을 부르기 시작하는 순간 노란 단추를 한 번만 눌러 주세요. 나머지 줄은 저절로 맞춰요.';
+    waiting = true; focusLine(0); play(0); help();
   }
   function firstLine() {
-    if (!clock.playing) { $('help').textContent = '아직 노래가 나오지 않아요. 영상의 재생 단추를 먼저 누르고, 첫 줄이 시작될 때 노란 단추를 눌러 주세요.'; return; }
+    if (!clock.playing) { nag('아직 노래가 나오지 않아요. 영상의 재생 단추를 먼저 누르고, 첫 줄이 시작될 때 노란 단추를 눌러 주세요.'); return; }
     waiting = false; marks = lines.map(() => 0); fixed = new Set();
     anchor(0, now() - 0.2); median = quick();
     App.chime('tap'); paintTools(); help();
@@ -162,6 +170,7 @@
   /* 줄마다 정확히 맞추기: 노래를 들으며 줄이 시작될 때마다 누른다 */
   function tap() {
     if (!tapping) return;
+    if (!clock.playing) { nag('아직 노래가 나오지 않아요. 영상의 재생 단추를 먼저 눌러 주세요.'); return; }
     tapping.push(round(now() - 0.1));
     App.chime('tap');
     if (tapping.length === lines.length) { finishTapping(); return; }
@@ -175,8 +184,7 @@
   }
   function startTapping() {
     tapping = []; loop = false; fixing = false; waiting = false;
-    play(0); focusLine(0); paintTools();
-    $('help').textContent = '한 줄이 시작될 때마다 "지금!"이나 스페이스 키를 눌러 주세요. 한 번만 하면 돼요.';
+    play(0); focusLine(0); paintTools(); help();
   }
 
   const button = (text, onclick, props = {}) => el('button', { type: 'button', class: 'btn btn-light', onclick, ...props }, text);
@@ -198,7 +206,10 @@
     $('tools').replaceChildren(...tools.filter(Boolean));
   }
   function help() {
-    $('help').textContent = fixing ? '지금 부르고 있는 줄을 눌러 주세요. 그 줄에 맞춰 뒤쪽 가사가 모두 다시 맞춰져요.'
+    nagged = false;
+    $('help').textContent = waiting ? '첫 줄을 부르기 시작하는 순간 노란 단추를 한 번만 눌러 주세요. 나머지 줄은 저절로 맞춰요.'
+      : tapping ? '한 줄이 시작될 때마다 "지금!"이나 스페이스 키를 눌러 주세요. 한 번만 하면 돼요.'
+      : fixing ? '지금 부르고 있는 줄을 눌러 주세요. 그 줄에 맞춰 뒤쪽 가사가 모두 다시 맞춰져요.'
       : !marks ? (silent ? '부르기를 누르면 글자가 차례로 칠해져요. 소리 없이 박자만 따라가요.' : '부르기를 누르면 노래가 나오고 글자가 노래방처럼 칠해져요.')
         : fixed.size > lines.length / 2 ? '부르기를 누르면 글자가 노래를 따라 칠해져요. 줄을 누르면 그 부분부터 들려요.'
           : '박자는 글자 수로 어림했어요. 어긋나면 노래가 나올 때 "가사가 늦어요, 빨라요"나 "누른 줄로 맞추기"로 고쳐 주세요. 고친 것은 저장돼요.';
@@ -234,6 +245,6 @@
   if (marks) median = quick();
   // 영상의 재생 단추를 직접 눌러도 단추 모양이 맞게 바뀐다
   let was = false;
-  setInterval(() => { if (clock.playing !== was) { was = clock.playing; paintTools(); } }, 300);
+  setInterval(() => { if (clock.playing !== was) { was = clock.playing; if (was && nagged) help(); paintTools(); } }, 300);
   setStep(step); help();
 })();

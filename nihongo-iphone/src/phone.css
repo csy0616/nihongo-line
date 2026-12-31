@@ -1,10 +1,11 @@
-/* 아이폰 홈 화면 앱에만 필요한 모양 */
+/* 폰과 태블릿의 홈 화면 앱에만 필요한 모양 */
 @font-face { font-family: 'Jua'; src: url(jua.woff2) format('woff2'); font-display: swap; }
 @font-face { font-family: 'IBM Plex Sans KR'; font-weight: 400; src: url(plex-400.woff2) format('woff2'); font-display: swap; }
 @font-face { font-family: 'IBM Plex Sans KR'; font-weight: 600; src: url(plex-600.woff2) format('woff2'); font-display: swap; }
 @font-face { font-family: 'Zen Maru Gothic'; font-weight: 500; src: url(maru-500.woff2) format('woff2'); font-display: swap; }
 @font-face { font-family: 'Zen Maru Gothic'; font-weight: 700; src: url(maru-700.woff2) format('woff2'); font-display: swap; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; overscroll-behavior-y: contain; } /* 안드로이드에서 아래로 당기면 앱이 새로 열려 풀던 문제가 사라진다 */
+:root { color-scheme: only light; } /* 어두운 화면으로 억지로 바꾸는 브라우저가 있다 */
 body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 button, .btn, .tabbar, .tile, .answer { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 .topbar { padding-top: env(safe-area-inset-top); }

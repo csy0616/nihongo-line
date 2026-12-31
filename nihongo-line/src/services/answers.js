@@ -39,8 +39,8 @@ const GROUPS = load();
 const ALL = GROUPS.flatMap((g) => g.questions);
 
 /** 질문마다 지금 단계와 마지막으로 연습한 때. 가장 최근 기록이 지금 단계다. */
-async function state(userId) {
-  const [rows] = await pool.query(
+async function state(userId, conn = pool) {
+  const [rows] = await conn.query(
     `SELECT g.game, g.score, g.created_at FROM game_records g
      JOIN (SELECT game, MAX(id) AS id FROM game_records WHERE user_id = ? AND game LIKE 'answer:%' GROUP BY game) last ON last.id = g.id`, [userId]);
   return new Map(rows.map((r) => [r.game.slice(7), { stage: r.score, at: r.created_at }]));
@@ -74,11 +74,12 @@ async function round(userId, slug) {
 /** 자신 있게 했으면 한 단계 오르고, 막혔으면 한 단계 내려간다. */
 async function save(user, { id, stage, ok }) {
   if (!ALL.some((q) => q.id === id) || !STAGES.some((s) => s.n === stage) || typeof ok !== 'boolean') throw new HttpError(400, '기록할 수 없는 대답이에요.');
-  const before = Math.min((await state(user.id)).get(id)?.stage || 1, STAGES.length);
-  // 화면이 보낸 단계가 서버의 단계보다 앞서면 믿지 않는다
-  const from = Math.min(stage, before);
-  const next = ok ? from + 1 : Math.max(1, from - 1);
   return withTransaction(async (conn) => {
+    await conn.query('SELECT id FROM users WHERE id = ? FOR UPDATE', [user.id]);
+    const before = Math.min((await state(user.id, conn)).get(id)?.stage || 1, STAGES.length);
+    // 화면이 보낸 단계가 서버의 단계보다 앞서면 믿지 않는다
+    const from = Math.min(stage, before);
+    const next = ok ? from + 1 : Math.max(1, from - 1);
     const now = new Date();
     await conn.query('INSERT INTO game_records (user_id, game, score, created_at) VALUES (?, ?, ?, ?)', [user.id, `answer:${id}`, next, now]);
     const xp = ok ? XP : 0;

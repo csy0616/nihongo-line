@@ -213,6 +213,15 @@ test('가사 나누기: 한글 줄은 해석으로 붙고, 괄호 속 읽기를 
   assert.deepEqual(lyrics.takeReadings('その運命(さだめ)を'), { text: 'その運命を', given: [{ at: 2, word: '運命', reading: 'さだめ' }] });
 });
 
+test('흔히 틀리는 읽기만 바로잡고, 다른 말에 섞인 글자는 건드리지 않는다', async () => {
+  const dict = await lyrics.dictionary();
+  const read = async (jp) => (await lyrics.analyzeLine({ jp }, dict)).chunks.map((c) => c.mark ?? c.text).join('').replace(/⟦\w+:|⟧/g, '');
+  for (const [jp, marked] of [
+    ['二人だけ', '{二人/ふたり}だけ'], ['君の側に', '{君/きみ}の{側/そば}に'], ['右の側に', '{右/みぎ}の{側/がわ}に'],
+    ['一人暮らし', '{一人暮/ひとりぐ}らし'], ['二人組', '{二人組/ふたりぐみ}'], ['如何ですか', '{如何/いかが}ですか'], ['その間(あいだ)に', 'その{間/あいだ}に'],
+  ]) assert.equal(await read(jp), marked, jp);
+});
+
 test('한자 도장: 모든 한자가 한 단에만 들어가고 단어나 문장이 있다', () => {
   const chars = kanjibook.steps.flatMap((s) => s.chars);
   assert.equal(chars.length, 2136);
@@ -321,4 +330,67 @@ test('시험 한자는 급수마다 겹치지 않고 그 급수의 한자에서 
     assert.ok(hotOf(level).every((k) => k.words > 0));
   }
   assert.deepEqual(setOf(5, 0), []);
+});
+
+test('DB가 준비되지 않으면 무엇을 해야 하는지 알려 준다', () => {
+  const { explain } = require('../src/config/check');
+  assert.match(explain({ code: 'ER_ACCESS_DENIED_ERROR' }), /DB_PASSWORD/);
+  assert.match(explain({ code: 'ER_NO_SUCH_TABLE' }), /npm run db:setup/);
+  assert.match(explain({ errors: [{ code: 'ECONNREFUSED' }] }), /MySQL이 켜져 있는지/);
+  assert.equal(explain(new Error('다른 오류')), null);
+});
+
+test('화면을 보낸 뒤에 난 오류로 서버가 꺼지지 않는다', () => {
+  const { errorHandler } = require('../src/middleware/errors');
+  const log = console.error; console.error = () => {};
+  let cut = 0;
+  const sent = (ended) => ({ headersSent: true, writableEnded: ended, destroy: () => { cut += 1; }, status: () => assert.fail('이미 보낸 화면에 또 답했다') });
+  try {
+    errorHandler(new Error('세션 저장 실패'), { originalUrl: '/' }, sent(true)); assert.equal(cut, 0);
+    errorHandler(new Error('도중에 난 오류'), { originalUrl: '/' }, sent(false)); assert.equal(cut, 1);
+  } finally { console.error = log; }
+});
+
+test('켜진 뒤 DB가 끊기면 DB에 연결하지 못했다고 알린다', (t) => {
+  const { errorHandler } = require('../src/middleware/errors');
+  t.mock.method(console, 'error', () => {});
+  const say = (code) => { let said; errorHandler(Object.assign(new Error('x'), { code }), { originalUrl: '/api/quiz' }, { status: () => ({ json: (b) => { said = b.error; } }) }); return said; };
+  for (const code of ['ECONNREFUSED', 'ECONNRESET', 'PROTOCOL_CONNECTION_LOST', 'ER_CON_COUNT_ERROR']) assert.match(say(code), /DB에 연결하지 못했어요/, code);
+  assert.match(say('ER_NO_SUCH_TABLE'), /서버에서 문제가/);
+});
+
+test('.env를 읽지 못하면 까닭에 맞게 알려 주고, 다른 폴더에서 켜도 앱의 .env를 읽는다', () => {
+  const fs = require('fs'); const os = require('os'); const path = require('path');
+  const { spawnSync } = require('child_process');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'nihongo-'));
+  const { SESSION_SECRET, PORT, ...rest } = process.env; // eslint-disable-line no-unused-vars
+  const run = () => spawnSync(process.execPath, ['-e', `console.log(require(${JSON.stringify(path.join(root, 'src/config/env.js'))}).port)`],
+    { cwd: os.tmpdir(), encoding: 'utf8', env: { ...rest, NODE_PATH: path.join(__dirname, '../node_modules') } });
+  const pack = (dependencies) => fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ dependencies }));
+  const file = path.join(root, '.env'); const good = 'SESSION_SECRET=abc\r\nPORT=3210\r\n';
+  try {
+    fs.mkdirSync(path.join(root, 'src/config'), { recursive: true });
+    fs.copyFileSync(path.join(__dirname, '../src/config/env.js'), path.join(root, 'src/config/env.js'));
+    pack({ express: '5' }); assert.match(run().stderr, /npm install/);
+    pack({}); assert.match(run().stderr, /\.env\.example을 복사해/);
+    fs.writeFileSync(`${file}.txt`, good); assert.match(run().stderr, /\.env\.txt로 되어 있어요/);
+    fs.writeFileSync(file, `\ufeff${good}`, 'utf16le'); assert.match(run().stderr, /UTF-16/);
+    fs.writeFileSync(file, `\ufeff${good}`); assert.equal(run().stdout.trim(), '3210');
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('소리나 표기가 같은 단어 때문에 정답이 둘이 되지 않고, 읽기가 없는 개인 단어도 문제가 된다', () => {
+  const words = loadCore().items.filter((i) => i.type === 'word').map((x, i) => ({ ...x, id: i + 1 }));
+  for (const it of words.filter((w) => ['つく', 'うつる', 'ぬし'].includes(w.reading))) {
+    for (let n = 0; n < 60; n += 1) {
+      const heard = makeQuestion(it, words, { kinds: ['listen'], tts: true });
+      const same = words.filter((w) => w.reading === it.reading && w.id !== it.id);
+      assert.ok(heard.choices.every((c, i) => i === heard.answer || !same.some((w) => overlaps(w.meaning, c))), it.front);
+      const read = makeQuestion(it, words, { kinds: ['reading'] });
+      assert.ok(!read || read.choices.every((c, i) => i === read.answer || !words.some((w) => w.front === it.front && w.reading === c)), it.front);
+    }
+  }
+  const own = { ...words[0], id: 0, front: '推し活', reading: '', meaning: '덕질' };
+  assert.equal(makeQuestion(own, words, { kinds: ['listen'], tts: true }).audio, '推し活');
+  for (let n = 0; n < 40; n += 1) assert.notEqual(makeQuestion(own, words, { tts: true }).kind, 'reading');
 });

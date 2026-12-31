@@ -27,6 +27,9 @@ self.addEventListener('message', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== self.location.origin || !url.href.startsWith(self.registration.scope)) return;
+  // 새 탭에서 /kanji/step/1 같은 화면 주소를 열면 파일 위치가 어긋나 멈춘다. 처음 화면으로 보낸다
+  const home = new URL(self.registration.scope);
+  if (e.request.mode === 'navigate' && ![home.pathname, `${home.pathname}index.html`].includes(url.pathname)) { e.respondWith(Response.redirect(home.href)); return; }
   e.respondWith((async () => {
     const key = e.request.mode === 'navigate' ? new URL('index.html', self.registration.scope).href : url.origin + url.pathname;
     return (await (await caches.open(APP)).match(key)) || (await (await caches.open(DICT)).match(key)) || fetch(e.request);

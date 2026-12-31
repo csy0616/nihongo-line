@@ -63,9 +63,10 @@
 | 로그인과 보안 | **express-session, bcryptjs, helmet, express-rate-limit** | 세션 로그인, 비밀번호 해시, 보안 헤더, 요청 횟수 제한 |
 | 가사 분석 | **kuromoji** | 일본어 형태소 분석. 가사를 외부로 보내지 않고 처리 |
 | 음성 | **Web Speech API** | 브라우저에 있는 일본어 음성으로 읽기, 말한 대답 확인 |
-| 아이폰판 | **esbuild, sql.js, Service Worker** | 서버 없이 폰 안에서 실행 |
+| 휴대폰·태블릿판 | **esbuild, sql.js, Service Worker** | 아이폰, 아이패드, 안드로이드에서 서버 없이 실행 |
 | 테스트 | **Node.js 테스트 러너** | 단위 테스트와 API 통합 테스트 |
 | 배포 | **GCP Compute Engine, Nginx, systemd** | 설치 스크립트로 서버 구성, 매일 DB 백업 |
+| 휴대폰·태블릿판 배포 | **GitHub Actions, GitHub Pages** | `develop`에 합치면 자동으로 빌드하고 올리기 |
 | 버전 관리 | **Git, GitHub** | 기능별 브랜치와 PR로 작업 |
 
 <br>
@@ -86,7 +87,7 @@ flowchart LR
         C["data/core<br/>학습 데이터"] --> S
         C -->|"npm run db:seed"| D
     end
-    subgraph phone["아이폰판 (nihongo-iphone)"]
+    subgraph phone["휴대폰·태블릿판 (nihongo-iphone)"]
         direction TB
         E["build.js<br/>esbuild"] --> W["site/<br/>화면과 규칙 묶음"]
         W <--> Q[("sql.js, IndexedDB")]
@@ -96,7 +97,7 @@ flowchart LR
 
 - `services`에 학습 규칙을 모으고, `routes`는 요청을 받아 화면이나 API 응답으로 돌려줍니다.
 - `shared`의 후리가나 변환과 획순 채점은 서버와 브라우저가 같은 파일을 씁니다.
-- 아이폰판은 웹 앱의 화면과 규칙을 그대로 가져와 MySQL 자리를 sql.js로 바꿔 빌드합니다.
+- 휴대폰·태블릿판은 웹 앱의 화면과 규칙을 그대로 가져와 MySQL 자리를 sql.js로 바꿔 빌드합니다.
 
 <br>
 
@@ -108,6 +109,8 @@ flowchart LR
 │   ├── 📂 ISSUE_TEMPLATE
 │   │   ├── 📝 bug_report.md
 │   │   └── 📝 feature_request.md
+│   ├── 📂 workflows
+│   │   └── 📝 pages.yml                      # 휴대폰·태블릿판 자동 배포
 │   └── 📝 pull_request_template.md
 │
 ├── 🚄 nihongo-line                           # 웹 앱 (서버 + MySQL)
@@ -189,10 +192,10 @@ flowchart LR
 │   ├── 📝 .env.example                       # 환경 변수 예시
 │   └── 📝 package.json
 │
-└── 📱 nihongo-iphone                         # 서버 없이 아이폰에서 도는 판
+└── 📱 nihongo-iphone                         # 서버 없이 폰과 태블릿에서 도는 판
     ├── 🧩 build.js                           # nihongo-line의 코드로 site/ 만들기
     ├── 📂 src                                # 폰 안의 DB, 라우터, 저장, 오프라인
-    ├── 📂 views                              # 아이폰판에서만 다른 화면
+    ├── 📂 views                              # 휴대폰·태블릿판에서만 다른 화면
     ├── 🔤 fonts                              # 글꼴과 앱 아이콘
     ├── 🧪 test
     └── 📝 package.json
@@ -200,7 +203,7 @@ flowchart LR
 
 ## <img width="20" alt="" src="nihongo-line/docs/icons/rocket.svg" /> 실행 방법
 
-Node.js 20.12 이상과 MySQL 8이 필요합니다. 데이터베이스와 `.env` 준비는 [nihongo-line/README.md](nihongo-line/README.md)를 따라 주세요.
+Node.js 22 이상과 MySQL 8이 필요합니다. 데이터베이스와 `.env` 준비는 [nihongo-line/README.md](nihongo-line/README.md)를 따라 주세요.
 
 ```bash
 cd nihongo-line
@@ -209,7 +212,7 @@ npm run db:setup   # 표 만들기 + 학습 데이터 넣기
 npm start          # http://localhost:3000
 ```
 
-서버에 올리는 방법은 [DEPLOY.md](nihongo-line/docs/DEPLOY.md), 아이폰판 만들기는 [nihongo-iphone/README.md](nihongo-iphone/README.md)에 있습니다.
+서버에 올리는 방법은 [DEPLOY.md](nihongo-line/docs/DEPLOY.md), 휴대폰·태블릿판 만들기는 [nihongo-iphone/README.md](nihongo-iphone/README.md)에 있습니다.
 
 ## <img width="20" alt="" src="nihongo-line/docs/icons/handshake.svg" /> Convention
 

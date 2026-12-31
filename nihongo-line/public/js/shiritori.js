@@ -43,6 +43,7 @@
     choices.scrollIntoView({ block: 'end' });
   }
   async function end(message, won) {
+    choices.querySelectorAll('button').forEach((b) => { b.disabled = true; });
     App.chime(won ? 'clear' : 'wrong');
     let note;
     try { const r = await App.post('/api/games/shiritori', { score: turns }); note = `경험치 +${r.xp}`; } catch (err) { note = err.message; }

@@ -55,12 +55,17 @@ app.use('/vendor/fonts', express.static(path.join(root, 'node_modules/@fontsourc
 
 app.use(express.json({ limit: '20kb' }));
 app.use(express.urlencoded({ extended: false, limit: '60kb' })); // 내 노래의 가사를 담을 만큼
+app.use((req, res, next) => { req.body ??= {}; next(); }); // 내용 없이 온 요청
 const store = new MySQLStore({ createDatabaseTable: false, expiration: 30 * DAY }, pool);
+// 15분마다 지난 세션을 지우는데, 그때 DB가 꺼져 있으면 잡히지 않은 오류로 서버까지 꺼진다. 적어 두고 다음에 다시 지운다
+const { clearExpiredSessions } = store;
+store.clearExpiredSessions = () => clearExpiredSessions.call(store).catch((err) => console.error('지난 세션을 지우지 못했습니다:', err.code || err.message));
 app.use(session({
   name: 'nihongo.sid',
   secret: env.sessionSecret,
   store,
   resave: false,
+  rolling: true, // 쓸 때마다 30일을 새로 센다. 손님은 쿠키가 끝나면 기록을 찾을 수 없다
   saveUninitialized: false,
   cookie: { httpOnly: true, sameSite: 'lax', secure: env.cookieSecure, maxAge: 30 * DAY },
 }));

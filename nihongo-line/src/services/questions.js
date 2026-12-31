@@ -45,6 +45,8 @@ function sameGrade(item, peers) {
 }
 
 const hasKanji = (s) => /[一-龯々]/.test(s);
+/** 소리. 직접 넣은 단어는 읽기가 비어 있을 수 있다. */
+const soundOf = (word) => word.reading || word.front;
 const withRuby = (item) => furigana(item.front, item.reading);
 /** 음성으로 읽을 글자. 물결표는 읽지 않는다. */
 const spoken = (text) => text.replace(/[〜…]/g, '');
@@ -65,22 +67,29 @@ const makers = {
   },
   word: {
     meaning: (it, peers) => ({
-      ask: '무슨 뜻일까요?', prompt: withRuby(it), lang: 'ja', big: true, audio: it.reading,
+      ask: '무슨 뜻일까요?', prompt: withRuby(it), lang: 'ja', big: true, audio: soundOf(it),
       ...makeChoices(it.meaning, peers.filter((p) => !overlaps(p.meaning, it.meaning)).map((p) => p.meaning)),
     }),
     japanese: (it, peers) => ({
       ask: '일본어로 하면?', prompt: it.meaning, pic: it.detail.pic, lang: 'ko', audio: null, choiceLang: 'ja',
       ...makeChoices(withRuby(it), peers.filter((p) => !overlaps(p.meaning, it.meaning)).map(withRuby)),
     }),
-    reading: (it, peers) => (hasKanji(it.front) ? {
-      ask: '어떻게 읽을까요?', prompt: it.front, lang: 'ja', big: true, audio: null, choiceLang: 'ja',
-      ...makeChoices(it.reading, similarLength(it.reading, peers.filter((p) => p.front !== it.front).map((p) => p.reading))),
-    } : null),
-    listen: (it, peers) => ({
-      ask: '잘 듣고 뜻을 고르세요', prompt: '', lang: 'ja', audio: it.reading, listen: true,
-      ...makeChoices(it.meaning, peers
-        .filter((p) => p.reading !== it.reading && !overlaps(p.meaning, it.meaning)).map((p) => p.meaning)),
-    }),
+    // 표기나 소리가 같은 다른 단어의 답도 맞는 답이다. 추린 보기가 아니라 전체(all)에서 찾아 뺀다
+    reading: (it, peers, all) => {
+      if (!hasKanji(it.front) || !it.reading) return null;
+      const right = new Set(all.filter((p) => p.front === it.front).map((p) => p.reading));
+      return {
+        ask: '어떻게 읽을까요?', prompt: it.front, lang: 'ja', big: true, audio: null, choiceLang: 'ja',
+        ...makeChoices(it.reading, similarLength(it.reading, peers.map((p) => p.reading).filter((r) => r && r !== it.reading && !right.has(r)))),
+      };
+    },
+    listen: (it, peers, all) => {
+      const right = [it, ...all.filter((p) => soundOf(p) === soundOf(it))];
+      return {
+        ask: '잘 듣고 뜻을 고르세요', prompt: '', lang: 'ja', audio: soundOf(it), listen: true,
+        ...makeChoices(it.meaning, peers.filter((p) => !right.some((w) => overlaps(p.meaning, w.meaning))).map((p) => p.meaning)),
+      };
+    },
   },
   kanji: {
     name: (it, peers) => ({
@@ -174,7 +183,7 @@ function explain(it) {
   }
 }
 const speech = (it) => ({
-  kana: it.front, word: it.reading, kanji: it.detail.ex?.reading || it.front, proverb: it.front, phrase: spoken(it.front),
+  kana: it.front, word: soundOf(it), kanji: it.detail.ex?.reading || it.front, proverb: it.front, phrase: spoken(it.front),
 }[it.type] ?? Ruby.toPlain(it.detail.full));
 
 /**
@@ -188,7 +197,7 @@ function makeQuestion(item, peers, { kinds, tts = false } = {}) {
   const others = peers.filter((p) => p.id !== item.id);
   const candidates = item.type === 'word' ? samePos(item, others) : item.type === 'kanji' ? sameGrade(item, others) : others;
   for (const kind of shuffle(available)) {
-    const q = makersOf(item)[kind](item, candidates);
+    const q = makersOf(item)[kind](item, candidates, others);
     if (q) return { itemId: item.id, type: item.type, kind, ...q, explain: explain(item), speech: speech(item) };
   }
   return null;

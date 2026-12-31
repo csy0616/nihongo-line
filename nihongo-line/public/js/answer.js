@@ -22,6 +22,7 @@
     clearInterval(timer); heardStop?.();
     if (!queue.length || turns >= MAX_TURNS) { finish(); return; }
     turns += 1;
+    App.settle(stage);
     const { q, at } = queue.shift();
     count.textContent = `${turns}번째`;
     const parts = q.answers[Math.floor(Math.random() * q.answers.length)];

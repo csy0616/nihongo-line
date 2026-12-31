@@ -10,6 +10,7 @@ const SOLVED = 2; // 이만큼 이어서 맞히면 오답에서 뺀다
 const LIST = 100; // 한 번에 보여 주는 수
 const QUIZ = 20;
 const MEMO = 300;
+const idOf = (id) => (Number.isSafeInteger(Number(id)) ? Number(id) : 0);
 const OPEN = `(unsure = 1 OR (wrong > 0 AND streak < ${SOLVED}))`;
 
 /** 같은 문제인지 가리는 이름. 항목이 없는 활용 문제 등은 물음과 글로 가린다. */
@@ -60,7 +61,7 @@ async function mark(user, quizId, index, on) {
 
 /** 노트에서 고친다. known은 이해했다는 표시, solved는 오답 정리를 끝냈다는 표시다. */
 async function edit(user, id, { known, solved, memo }) {
-  const [[row]] = await pool.query('SELECT id FROM notes WHERE id = ? AND user_id = ?', [Number(id) || 0, user.id]);
+  const [[row]] = await pool.query('SELECT id FROM notes WHERE id = ? AND user_id = ?', [idOf(id), user.id]);
   if (!row) throw new HttpError(404, '노트에 없는 문제예요.');
   if (typeof memo === 'string') await pool.query('UPDATE notes SET memo = ? WHERE id = ?', [memo.trim().slice(0, MEMO), row.id]);
   if (typeof known === 'boolean') await pool.query('UPDATE notes SET unsure = ? WHERE id = ?', [known ? 0 : 1, row.id]);
@@ -93,15 +94,15 @@ const itemView = (i) => ({
 async function page(user) {
   const [rows] = await pool.query(`SELECT * FROM notes WHERE user_id = ? AND ${OPEN} ORDER BY updated_at DESC LIMIT ?`, [user.id, LIST * 2]);
   const [[solved]] = await pool.query(`SELECT COUNT(*) AS n FROM notes WHERE user_id = ? AND wrong > 0 AND streak >= ${SOLVED}`, [user.id]);
-  const [stars, weak] = await Promise.all([itemsRepo.starredList(user.id, LIST), itemsRepo.weakest(user.id, 30)]);
+  const [stars, weak, [past]] = await Promise.all([itemsRepo.starredList(user.id, LIST), itemsRepo.weakest(user.id, 30), pool.query('SELECT item_key FROM notes WHERE user_id = ? AND wrong > 0', [user.id])]);
   // 노트가 생기기 전에 틀린 것도 빠지지 않게 자주 틀리는 항목을 함께 보여 준다
-  const noted = new Set(rows.filter((r) => r.wrong > 0).map((r) => r.item_key));
+  const noted = new Set(past.map((r) => r.item_key)); // 이미 정리한 것도 다시 꺼내지 않는다
   return { notes: rows.map(view), stars: stars.map(itemView), weak: weak.filter((i) => !noted.has(i.key)).map(itemView), solved: solved.n };
 }
 
 /** 모은 문제를 다시 푼다. kind는 unsure, wrong, all */
 async function questions(user, kind) {
-  const where = { unsure: 'unsure = 1', wrong: `wrong > 0 AND streak < ${SOLVED}`, all: OPEN }[kind];
+  const where = { __proto__: null, unsure: 'unsure = 1', wrong: `wrong > 0 AND streak < ${SOLVED}`, all: OPEN }[kind];
   if (!where) throw new HttpError(400, '없는 문제 묶음이에요.');
   const [rows] = await pool.query(`SELECT n.question, i.id AS iid FROM notes n LEFT JOIN items i ON i.item_key = n.item_key WHERE n.user_id = ? AND ${where} ORDER BY n.updated_at DESC LIMIT 60`, [user.id]);
   return shuffle(rows).slice(0, QUIZ).map(({ question: q, iid }) => {

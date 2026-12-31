@@ -70,7 +70,7 @@ function toCard(item, pool) {
     id: item.id, type: item.type, answer, wrongs,
     front: sentence ? item.detail.cloze : item.type === 'word' ? withRuby(item) : item.type === 'phrase' ? item.detail.label : item.front,
     sub: sentence ? item.detail.ko : '', typed: item.type === 'kana' ? item.reading : null,
-    speech: { kana: item.front, word: item.reading, kanji: item.detail.ex?.reading, phrase: item.front.replace(/[〜…]/g, '') }[item.type] || '',
+    speech: { kana: item.front, word: item.reading || item.front, kanji: item.detail.ex?.reading || item.front, phrase: item.front.replace(/[〜…]/g, '') }[item.type] || '',
     pic: item.detail.pic || null,
   };
 }
@@ -89,7 +89,7 @@ function distinct(items, count) {
 function distinctCards(cards, count) {
   const out = [];
   for (const c of cards) {
-    if (!out.some((o) => o.front === c.front || o.answer === c.answer || o.id === c.id)) out.push(c);
+    if (!out.some((o) => o.front === c.front || o.answer === c.answer || o.id === c.id || overlaps(o.answer, c.answer))) out.push(c);
     if (out.length === count) break;
   }
   return out;
@@ -150,27 +150,24 @@ function deckOf(deck, game) {
   return null;
 }
 
-/** 뜻을 보고 읽기를 맞히는 카드. 단어 자료를 거꾸로 쓴다. 오답은 다른 단어의 읽기다. */
+/** 뜻을 보고 읽기를 맞히는 카드. 단어 자료를 거꾸로 쓴다. 오답은 뜻이 다른 단어의 읽기다. */
 function reverseCard(item, pool) {
   const wrongs = [...new Set(shuffle(pool)
-    .filter((p) => p.id !== item.id && p.reading !== item.reading)
-    .slice(0, 12).map((p) => p.reading))].slice(0, 5);
-  return { id: item.id, type: 'word', answer: item.reading, wrongs, front: item.meaning, sub: item.front || '', typed: null, speech: item.reading, pic: null };
+    .slice(0, 40).filter((p) => p.front !== item.front && p.reading !== item.reading && !overlaps(p.meaning, item.meaning))
+    .map((p) => p.reading))].slice(0, 5);
+  // 가나로만 쓰는 단어는 표기가 곧 답이라 보여 주지 않는다
+  return { id: item.id, type: 'word', answer: item.reading, wrongs, front: item.meaning, sub: item.front === item.reading ? '' : item.front, typed: null, speech: item.reading, pic: null };
 }
-let reverseAll = null;
-/** 단어 자료 전체를 뒤집은 카드. 처음 쓸 때 한 번만 만든다. */
-async function reverseCards() {
-  if (!reverseAll) {
-    const words = (await itemsRepo.sameType(['word'])).filter((i) => i.deck === 'core' && i.reading && i.meaning);
-    reverseAll = words.map((w) => reverseCard(w, words));
-  }
-  return reverseAll;
+/** 단어 전체에서 뽑아 뒤집은 카드. 뜻이 겹치는 단어는 함께 내지 않는다. */
+async function reverseCards(count) {
+  const words = (await itemsRepo.sameType(['word'])).filter((i) => i.deck === 'core' && i.reading && i.meaning);
+  return distinctCards(distinct(shuffle(words), count * 2).map((w) => reverseCard(w, words)), count);
 }
 
 /** 자유롭게 하는 게임의 카드 */
 async function freePlay(user, deck, count = 40) {
   let items;
-  if (deck === 'reverse') return distinctCards(shuffle(await reverseCards()), count);
+  if (deck === 'reverse') return reverseCards(count);
   if (/^kun\d$/.test(deck)) return distinctCards(await dojo.kunCards(Number(deck.at(-1))), count);
   if (/^reading\d$/.test(deck)) return distinctCards(await dojo.sentenceCards(Number(deck.at(-1))), count);
   if (deck.startsWith('dojo:')) return distinctCards(await dojo.stepCards(Number(deck.slice(5))), count);
@@ -188,7 +185,10 @@ async function freePlay(user, deck, count = 40) {
   else if (deck === 'word' || deck === 'kanji') items = await itemsRepo.random({ types: [deck], maxDay: THEME_DAYS, limit: 80 });
   else items = shuffle((await itemsRepo.sameType(['kana'])).filter((i) => i.detail.script === (deck === 'katakana' ? 'katakana' : 'hiragana')));
   const pool = deck === 'mine' ? await itemsRepo.sameType([...new Set(items.map((i) => i.type))]) : items;
-  return distinct(items, count).map((i) => toCard(i, pool.filter((p) => p.deck === i.deck)));
+  return distinct(items, count).map((i) => {
+    const own = pool.filter((p) => p.deck === i.deck);
+    return toCard(i, own.length > 12 ? own : pool); // 개인 자료가 적으면 보기가 모자란다
+  });
 }
 
 const starsFor = (won, correct, total) => {
@@ -219,6 +219,7 @@ async function finish(user, { game, stage: key, results, score, won }) {
   const correct = list.filter(([, ok]) => ok).length;
   const stars = where ? starsFor(won === true, correct, list.length) : null;
   return withTransaction(async (conn) => {
+    await conn.query('SELECT id FROM users WHERE id = ? FOR UPDATE', [user.id]);
     const now = new Date();
     const record = where || game;
     const [[prev]] = await conn.query('SELECT MAX(score) AS best FROM game_records WHERE user_id = ? AND game = ?', [user.id, record]);
